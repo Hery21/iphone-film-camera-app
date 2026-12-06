@@ -1,0 +1,34 @@
+name: FilmCam
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "12.0"
+packages:
+  FilmCamCore:
+    path: Packages/FilmCamCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  FilmCam:
+    type: application
+    platform: iOS
+    sources:
+      - path: FilmCam
+    dependencies:
+      - package: FilmCamCore
+    info:
+      path: FilmCam/App/Info.plist
+      properties:
+        CFBundleDisplayName: FilmCam
+        UILaunchStoryboardName: LaunchScreen
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: FilmCam needs the camera to take photos.
+        NSPhotoLibraryAddUsageDescription: FilmCam saves your photos to the photo library.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.filmcam
