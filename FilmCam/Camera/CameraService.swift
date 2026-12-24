@@ -1,148 +1,377 @@
 import AVFoundation
+import CoreMotion
 import FilmCamCore
 
+/// All called on the main queue, except `didOutput`.
 protocol CameraServiceDelegate: AnyObject {
-    func cameraService(_ service: CameraService, didCapturePhoto data: Data)
+    /// Called on the video queue for every preview frame, upright.
+    func cameraService(_ service: CameraService, didOutput frame: CVPixelBuffer)
+    /// What the camera currently uses, a few times per second.
+    func cameraService(_ service: CameraService, didMeter exposure: Exposure)
+    func cameraServiceWillCapture(_ service: CameraService)
+    func cameraService(_ service: CameraService, didCapture photo: Data)
     func cameraService(_ service: CameraService, didFail error: Error)
 }
 
-enum CameraServiceError: Error {
-    case noCamera
-    case cannotAddInput
-    case cannotAddOutput
+enum CameraServiceError: LocalizedError {
+    case noCamera, cannotConfigure, noPhoto
+
+    var errorDescription: String? {
+        switch self {
+        case .noCamera: return "This device has no camera."
+        case .cannotConfigure: return "The camera could not be set up."
+        case .noPhoto: return "The camera returned no photo."
+        }
+    }
+}
+
+/// What the user fixed by hand; nil means automatic.
+struct ManualControls: Equatable {
+    var shutter: Double?
+    var iso: Double?
+    /// 0 (near) ... 1 (far)
+    var focus: Float?
+    var kelvin: Float?
+
+    var fixesExposure: Bool { return shutter != nil || iso != nil }
 }
 
 /// Owns the capture session. All device and session work runs on `sessionQueue`.
 final class CameraService: NSObject {
 
-    let session = AVCaptureSession()
     weak var delegate: CameraServiceDelegate?
-    private(set) var capabilities = DeviceCapabilities()
 
+    private let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "filmcam.session")
+    private let videoQueue = DispatchQueue(label: "filmcam.video", qos: .userInteractive)
     private let photoOutput = AVCapturePhotoOutput()
+    private let videoOutput = AVCaptureVideoDataOutput()
+    private let motion = CMMotionManager()
+
+    // Used on `sessionQueue` only.
     private var device: AVCaptureDevice?
+    private var controls = ManualControls()
+    private var orientation = CaptureOrientation.portrait
+    /// Counts focus requests, so that a delayed lock knows it is out of date.
+    private var focusRequest = 0
+
+    // Used on `videoQueue` only.
+    private var frameCount = 0
+
+    override init() {
+        super.init()
+        videoOutput.videoSettings = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        ]
+        videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(sessionFailed), name: .AVCaptureSessionRuntimeError,
+                           object: session)
+        center.addObserver(self, selector: #selector(sceneChanged),
+                           name: .AVCaptureDeviceSubjectAreaDidChange, object: nil)
+    }
 
     // MARK: Session
 
-    /// Configures the session. `completion` is called on the main queue.
-    func configure(position: AVCaptureDevice.Position = .back,
+    /// Sets up the camera on that side, all automatic. `completion` is called on the main queue.
+    func configure(position: AVCaptureDevice.Position,
                    completion: @escaping (Result<DeviceCapabilities, Error>) -> Void) {
         sessionQueue.async {
-            do {
-                try self.configureSession(position: position)
-                let caps = self.capabilities
-                DispatchQueue.main.async { completion(.success(caps)) }
-            } catch {
-                DispatchQueue.main.async { completion(.failure(error)) }
+            let result = Result { try self.configureSession(position: position) }
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    private func configureSession(position: AVCaptureDevice.Position) throws -> DeviceCapabilities {
+        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
+            throw CameraServiceError.noCamera
+        }
+        try connect(camera)
+        device = camera
+        controls = ManualControls()
+        withDevice {
+            $0.videoZoomFactor = 1
+            $0.setExposureTargetBias(0, completionHandler: nil)
+            self.setAutomatic($0)
+        }
+        // Only now: the active format may change when the configuration is committed.
+        return DeviceCapabilities(device: camera, photoOutput: photoOutput)
+    }
+
+    private func connect(_ camera: AVCaptureDevice) throws {
+        let input = try AVCaptureDeviceInput(device: camera)
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.sessionPreset = .photo
+        session.inputs.forEach(session.removeInput)
+        guard session.canAddInput(input) else { throw CameraServiceError.cannotConfigure }
+        session.addInput(input)
+        for output in [photoOutput, videoOutput] where !session.outputs.contains(output) {
+            guard session.canAddOutput(output) else { throw CameraServiceError.cannotConfigure }
+            session.addOutput(output)
+        }
+        if let connection = videoOutput.connection(with: .video) {
+            connection.videoOrientation = .portrait
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = camera.position == .front
+        }
+    }
+
+    func start() {
+        sessionQueue.async { if !self.session.isRunning { self.session.startRunning() } }
+        guard motion.isAccelerometerAvailable else { return }
+        motion.accelerometerUpdateInterval = 0.2
+        motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+            guard let self = self, let a = data?.acceleration else { return }
+            self.sessionQueue.async { self.orientation = self.orientation.updated(x: a.x, y: a.y) }
+        }
+    }
+
+    func stop() {
+        motion.stopAccelerometerUpdates()
+        sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
+    @objc private func sessionFailed(_ notification: Notification) {
+        guard let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError else { return }
+        // The system's media service crashed and is back: the documented remedy is to start again.
+        if error.code == .mediaServicesWereReset {
+            sessionQueue.async { self.session.startRunning() }
+        } else {
+            report(error)
+        }
+    }
+
+    // MARK: Capture
+
+    func capturePhoto(flash: FlashMode) {
+        sessionQueue.async {
+            guard self.session.isRunning, let connection = self.photoOutput.connection(with: .video) else {
+                return self.report(CameraServiceError.noPhoto)
+            }
+            connection.videoOrientation = AVCaptureVideoOrientation(self.orientation)
+            let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+            let mode = AVCaptureDevice.FlashMode(flash)
+            if self.photoOutput.supportedFlashModes.contains(mode) { settings.flashMode = mode }
+            self.photoOutput.capturePhoto(with: settings, delegate: self)
+        }
+    }
+
+    // MARK: Focus, brightness, zoom
+
+    /// Focuses and measures the light at `point` (sensor coordinates). Leaves alone what is set by hand.
+    /// With `lock`, both stay as they are until the next call or `unlock`.
+    func focus(at point: CGPoint, lock: Bool) {
+        sessionQueue.async {
+            self.focusRequest += 1
+            let request = self.focusRequest
+            self.withDevice { d in
+                if self.controls.focus == nil, d.isFocusPointOfInterestSupported, d.isFocusModeSupported(.autoFocus) {
+                    d.focusPointOfInterest = point
+                    d.focusMode = .autoFocus
+                }
+                if !self.controls.fixesExposure, d.isExposurePointOfInterestSupported,
+                   d.isExposureModeSupported(.continuousAutoExposure) {
+                    d.exposurePointOfInterest = point
+                    d.exposureMode = .continuousAutoExposure
+                }
+                d.isSubjectAreaChangeMonitoringEnabled = !lock
+            }
+            guard lock else { return }
+            // Give focus and exposure time to settle on the point.
+            self.sessionQueue.asyncAfter(deadline: .now() + 1) {
+                guard request == self.focusRequest else { return }
+                self.withDevice { d in
+                    if self.controls.focus == nil, d.isFocusModeSupported(.locked) { d.focusMode = .locked }
+                    if !self.controls.fixesExposure, d.isExposureModeSupported(.locked) { d.exposureMode = .locked }
+                }
             }
         }
     }
 
-    private func configureSession(position: AVCaptureDevice.Position) throws {
-        session.beginConfiguration()
-        defer { session.commitConfiguration() }
-
-        session.sessionPreset = .photo
-        session.inputs.forEach { session.removeInput($0) }
-
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
-            throw CameraServiceError.noCamera
-        }
-        let input = try AVCaptureDeviceInput(device: camera)
-        guard session.canAddInput(input) else { throw CameraServiceError.cannotAddInput }
-        session.addInput(input)
-
-        if !session.outputs.contains(photoOutput) {
-            guard session.canAddOutput(photoOutput) else { throw CameraServiceError.cannotAddOutput }
-            session.addOutput(photoOutput)
-        }
-        device = camera
-        capabilities = DeviceCapabilities(device: camera, photoOutput: photoOutput)
+    func unlock() {
+        sessionQueue.async { self.withDevice(self.setAutomatic) }
     }
 
-    func start() { sessionQueue.async { if !self.session.isRunning { self.session.startRunning() } } }
-    func stop() { sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } } }
+    @objc private func sceneChanged() { unlock() }
 
-    // MARK: Capture
-
-    func capturePhoto() {
+    func setBias(_ bias: Float) {
         sessionQueue.async {
-            self.photoOutput.connection(with: .video)?.videoOrientation = .portrait
-            let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
-            self.photoOutput.capturePhoto(with: settings, delegate: self)
+            self.withDevice {
+                $0.setExposureTargetBias(min(max(bias, $0.minExposureTargetBias), $0.maxExposureTargetBias),
+                                         completionHandler: nil)
+            }
+        }
+    }
+
+    func setZoom(_ factor: CGFloat) {
+        sessionQueue.async {
+            self.withDevice { $0.videoZoomFactor = min(max(factor, 1), $0.activeFormat.videoMaxZoomFactor) }
         }
     }
 
     // MARK: Manual controls
 
-    /// Back to continuous auto exposure, focus and white balance.
-    func setAuto() {
-        withDevice { d in
-            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
-            if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
-            if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
-                d.whiteBalanceMode = .continuousAutoWhiteBalance
-            }
-        }
-    }
-
-    func setManualExposure(shutterSeconds: Double, iso: Float) {
-        withDevice { d in
-            let f = d.activeFormat
-            let lo = CMTimeGetSeconds(f.minExposureDuration)
-            let hi = CMTimeGetSeconds(f.maxExposureDuration)
-            let seconds = ExposureMath.clamp(shutterSeconds, lo, hi)
-            let duration = CMTimeMakeWithSeconds(seconds, preferredTimescale: 1_000_000_000)
-            let clampedISO = min(max(iso, f.minISO), f.maxISO)
-            d.setExposureModeCustom(duration: duration, iso: clampedISO, completionHandler: nil)
-        }
-    }
-
-    /// `position` 0 (near) ... 1 (far).
-    func setManualFocus(position: Float) {
-        withDevice { d in
-            guard d.isLockingFocusWithCustomLensPositionSupported else { return }
-            d.setFocusModeLocked(lensPosition: min(max(position, 0), 1), completionHandler: nil)
-        }
-    }
-
-    func setWhiteBalance(kelvin: Float) {
-        withDevice { d in
-            guard d.isWhiteBalanceModeSupported(.locked) else { return }
-            let tt = AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: kelvin, tint: 0)
-            var gains = d.deviceWhiteBalanceGains(for: tt)
-            let maxGain = d.maxWhiteBalanceGain
-            gains.redGain = min(max(gains.redGain, 1), maxGain)
-            gains.greenGain = min(max(gains.greenGain, 1), maxGain)
-            gains.blueGain = min(max(gains.blueGain, 1), maxGain)
-            d.setWhiteBalanceModeLocked(with: gains, completionHandler: nil)
-        }
-    }
-
-    private func withDevice(_ body: @escaping (AVCaptureDevice) -> Void) {
+    func apply(_ new: ManualControls) {
         sessionQueue.async {
-            guard let d = self.device else { return }
-            do {
-                try d.lockForConfiguration()
-                body(d)
-                d.unlockForConfiguration()
-            } catch {
-                DispatchQueue.main.async { self.delegate?.cameraService(self, didFail: error) }
+            let old = self.controls
+            self.controls = new
+            self.withDevice { d in
+                if new.shutter != old.shutter || new.iso != old.iso {
+                    if new.fixesExposure {
+                        self.setExposure(ExposureControl.resolve(shutter: new.shutter, iso: new.iso,
+                                                                 metered: Exposure(d)), on: d)
+                    } else if d.isExposureModeSupported(.continuousAutoExposure) {
+                        d.exposureMode = .continuousAutoExposure
+                    }
+                }
+                if new.focus != old.focus {
+                    if let focus = new.focus, d.isLockingFocusWithCustomLensPositionSupported {
+                        d.setFocusModeLocked(lensPosition: focus, completionHandler: nil)
+                    } else if d.isFocusModeSupported(.continuousAutoFocus) {
+                        d.focusMode = .continuousAutoFocus
+                    }
+                }
+                if new.kelvin != old.kelvin {
+                    if let kelvin = new.kelvin, d.isLockingWhiteBalanceWithCustomDeviceGainsSupported {
+                        d.setWhiteBalanceModeLocked(with: d.gains(kelvin: kelvin), completionHandler: nil)
+                    } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                        d.whiteBalanceMode = .continuousAutoWhiteBalance
+                    }
+                }
             }
         }
+    }
+
+    /// Everything not set by hand goes back to continuous, measured at the centre.
+    private func setAutomatic(_ d: AVCaptureDevice) {
+        focusRequest += 1
+        let centre = CGPoint(x: 0.5, y: 0.5)
+        if controls.focus == nil, d.isFocusModeSupported(.continuousAutoFocus) {
+            if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = centre }
+            d.focusMode = .continuousAutoFocus
+        }
+        if !controls.fixesExposure, d.isExposureModeSupported(.continuousAutoExposure) {
+            if d.isExposurePointOfInterestSupported { d.exposurePointOfInterest = centre }
+            d.exposureMode = .continuousAutoExposure
+        }
+        if controls.kelvin == nil, d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+            d.whiteBalanceMode = .continuousAutoWhiteBalance
+        }
+        d.isSubjectAreaChangeMonitoringEnabled = false
+    }
+
+    private func setExposure(_ exposure: Exposure, on d: AVCaptureDevice) {
+        let limits = DeviceCapabilities.ExposureLimits(d.activeFormat)
+        let seconds = ExposureMath.clamp(exposure.seconds, limits.shutter.lowerBound, limits.shutter.upperBound)
+        let iso = ExposureMath.clamp(exposure.iso, limits.iso.lowerBound, limits.iso.upperBound)
+        d.setExposureModeCustom(duration: CMTimeMakeWithSeconds(seconds, preferredTimescale: 1_000_000_000),
+                                iso: min(max(Float(iso), d.activeFormat.minISO), d.activeFormat.maxISO),
+                                completionHandler: nil)
+    }
+
+    /// Reports the exposure and, when only one of shutter and ISO is fixed, lets the other follow the light.
+    private func meter() {
+        guard let d = device else { return }
+        var exposure = Exposure(d)
+        DispatchQueue.main.async { self.delegate?.cameraService(self, didMeter: exposure) }
+
+        guard d.exposureMode == .custom, (controls.shutter == nil) != (controls.iso == nil) else { return }
+        let limits = DeviceCapabilities.ExposureLimits(d.activeFormat)
+        let offset = Double(d.exposureTargetOffset)
+        if let shutter = controls.shutter {
+            exposure.seconds = shutter
+            exposure.iso = ExposureControl.adjusted(exposure.iso, offset: offset,
+                                                    min: limits.iso.lowerBound, max: limits.iso.upperBound)
+        } else if let iso = controls.iso {
+            exposure.iso = iso
+            exposure.seconds = ExposureControl.adjusted(exposure.seconds, offset: offset,
+                                                        min: limits.shutter.lowerBound, max: limits.shutter.upperBound)
+        }
+        withDevice { self.setExposure(exposure, on: $0) }
+    }
+
+    // MARK: Helpers
+
+    /// Call on `sessionQueue`.
+    private func withDevice(_ body: (AVCaptureDevice) -> Void) {
+        guard let d = device else { return }
+        do {
+            try d.lockForConfiguration()
+            body(d)
+            d.unlockForConfiguration()
+        } catch {
+            report(error)
+        }
+    }
+
+    private func report(_ error: Error) {
+        DispatchQueue.main.async { self.delegate?.cameraService(self, didFail: error) }
+    }
+}
+
+// MARK: - Output
+
+extension CameraService: AVCaptureVideoDataOutputSampleBufferDelegate {
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
+                       from connection: AVCaptureConnection) {
+        guard let frame = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        delegate?.cameraService(self, didOutput: frame)
+        frameCount += 1
+        if frameCount % 5 == 0 { sessionQueue.async(execute: meter) }
     }
 }
 
 extension CameraService: AVCapturePhotoCaptureDelegate {
-    func photoOutput(_ output: AVCapturePhotoOutput,
-                     didFinishProcessingPhoto photo: AVCapturePhoto,
-                     error: Error?) {
-        if let error = error {
-            DispatchQueue.main.async { self.delegate?.cameraService(self, didFail: error) }
-            return
+
+    func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor settings: AVCaptureResolvedPhotoSettings) {
+        DispatchQueue.main.async { self.delegate?.cameraServiceWillCapture(self) }
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        guard error == nil, let data = photo.fileDataRepresentation() else {
+            return report(error ?? CameraServiceError.noPhoto)
         }
-        guard let data = photo.fileDataRepresentation() else { return }
-        DispatchQueue.main.async { self.delegate?.cameraService(self, didCapturePhoto: data) }
+        DispatchQueue.main.async { self.delegate?.cameraService(self, didCapture: data) }
+    }
+}
+
+// MARK: - Conversions
+
+private extension Exposure {
+    init(_ device: AVCaptureDevice) {
+        self.init(seconds: CMTimeGetSeconds(device.exposureDuration), iso: Double(device.iso))
+    }
+}
+
+private extension AVCaptureDevice {
+    func gains(kelvin: Float) -> WhiteBalanceGains {
+        var gains = deviceWhiteBalanceGains(for: WhiteBalanceTemperatureAndTintValues(temperature: kelvin, tint: 0))
+        gains.redGain = min(max(gains.redGain, 1), maxWhiteBalanceGain)
+        gains.greenGain = min(max(gains.greenGain, 1), maxWhiteBalanceGain)
+        gains.blueGain = min(max(gains.blueGain, 1), maxWhiteBalanceGain)
+        return gains
+    }
+}
+
+private extension AVCaptureVideoOrientation {
+    init(_ orientation: CaptureOrientation) {
+        switch orientation {
+        case .portrait: self = .portrait
+        case .portraitUpsideDown: self = .portraitUpsideDown
+        case .homeRight: self = .landscapeRight
+        case .homeLeft: self = .landscapeLeft
+        }
+    }
+}
+
+extension AVCaptureDevice.FlashMode {
+    init(_ mode: FlashMode) {
+        switch mode {
+        case .off: self = .off
+        case .auto: self = .auto
+        case .on: self = .on
+        }
     }
 }
