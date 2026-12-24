@@ -24,7 +24,7 @@ filmcam-ios/
 ```
 
 ## Status
-Scaffold only. **The app target has not been compiled yet.** The core package is plain Swift and is the first thing to run:
+Scaffold only. The app target compiles in CI, but **it has not been run on a phone yet**. The core package is plain Swift and can be tested locally:
 
 ```powershell
 swift test --package-path Packages/FilmCamCore

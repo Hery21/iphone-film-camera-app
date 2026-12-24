@@ -1,6 +1,6 @@
 # FilmCam: Technical Specification Document (TSD)
 
-Status: draft v0.1. Nothing in `FilmCam/` has been compiled yet. See section 12.
+Status: draft v0.1. `FilmCam/` compiles in CI but has not been run on a device. See section 12.
 
 ## 1. Overview
 
@@ -169,7 +169,7 @@ No network access, analytics or accounts. Photos never leave the device. Locatio
 
 ## 12. Known gaps and unverified assumptions
 
-- **Nothing in `FilmCam/` has been compiled.** It was written without a Swift or Xcode toolchain. Expect small compile errors on the first CI run.
+- **Nothing in `FilmCam/` has been run on a device.** It compiles in CI, but camera behavior is untested.
 - Whether current Sideloadly/AltStore can install on iOS 12.5.8 is unverified. Test in Phase 0.
 - The minimum iOS deployment target of the newest Xcode on GitHub's macOS runners should be checked; if iOS 12 is rejected, pin an older Xcode in the workflow.
 - Free-ID sideloading cannot attach a debugger; use on-screen logs or `os_log` until a Mac is available.

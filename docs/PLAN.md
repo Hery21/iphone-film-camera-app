@@ -36,10 +36,10 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 - [x] Repo layout, plan, TSD (this folder)
 - [x] `FilmCamCore` Swift package: pure logic, testable without Apple frameworks
 - [x] XcodeGen spec + GitHub Actions workflow
-- [ ] Push to GitHub and get the first CI build green
+- [x] Push to GitHub and get the first CI build green
 - [ ] Install an unsigned build on the 5s (see `SETUP-WITHOUT-MAC.md`). Mac?: yes, device test
 
-**v1 is Phases 0 to 3.** Items marked (coded) exist in the scaffold but have never been compiled or run; tick them only after a device test.
+**v1 is Phases 0 to 3.** Items marked (coded) exist in the scaffold but compile in CI but have never been run on a phone; tick them only after a device test.
 
 ### Phase 1: Everyday camera (M1)
 - [ ] Live preview, shutter button, save JPEG to Photos (coded)
