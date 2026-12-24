@@ -45,4 +45,21 @@ final class ExposureControlTests: XCTestCase {
     func testPriorityIgnoresAMissingMeterReading() {
         XCTAssertEqual(ExposureControl.adjusted(100, offset: .nan, min: 32, max: 1600), 100)
     }
+
+    func testFixingTheShutterMovesISOToKeepTheBrightness() {
+        let e = ExposureControl.resolve(shutter: 1.0 / 200, iso: nil, metered: Exposure(seconds: 1.0 / 100, iso: 100))
+        XCTAssertEqual(e.seconds, 1.0 / 200)
+        XCTAssertEqual(e.iso, 200, accuracy: 1e-9)
+    }
+
+    func testFixingISOMovesTheShutterToKeepTheBrightness() {
+        let e = ExposureControl.resolve(shutter: nil, iso: 400, metered: Exposure(seconds: 1.0 / 100, iso: 100))
+        XCTAssertEqual(e.seconds, 1.0 / 400, accuracy: 1e-9)
+        XCTAssertEqual(e.iso, 400)
+    }
+
+    func testFullyManualIgnoresTheMeter() {
+        let e = ExposureControl.resolve(shutter: 0.1, iso: 50, metered: Exposure(seconds: 1, iso: 1000))
+        XCTAssertEqual(e, Exposure(seconds: 0.1, iso: 50))
+    }
 }
