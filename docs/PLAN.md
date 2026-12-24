@@ -1,16 +1,19 @@
 # FilmCam: Project Plan
 
 Working name: **FilmCam** (rename freely; see `project.yml`).
-A manual-control camera app with retro film looks for iPhone.
+A film camera app for iPhone, with manual controls one tap away.
 
 ## 1. Goals
 
-1. Manual shutter, ISO, focus and white balance on **iPhone 5s (iOS 12.5.8)** and **iPhone 13 Pro Max**.
-2. Live and post-capture retro film looks (grain, fade, vignette, LUTs, date stamp, frames).
-3. One codebase. Features turn on or off by detecting the device at runtime.
-4. Developable from **Windows/Ubuntu** until a Mac is available.
+1. Film first: retro looks (grain, fade, vignette, halation, light leaks, LUTs, date stamp, frames), visible live in the viewfinder.
+2. The everyday basics people expect from any camera app: tap to focus, flash, zoom, timer, photo review.
+3. Manual shutter, ISO, focus and white balance behind a "Pro" toggle.
+4. All of this on **iPhone 5s (iOS 12.5.8)** and **iPhone 13 Pro Max** from one codebase. Features turn on or off by detecting the device at runtime.
+5. Developable from **Windows/Ubuntu** until a Mac is available.
 
 Non-goals (for now): App Store release, social features, cloud sync, Android.
+
+Not possible: a real aperture control. Both target phones have fixed-aperture lenses. Simulated background blur from depth data could work on the 13 Pro Max but not on the 5s; it is not planned for v1.
 
 ## 2. Target devices
 
@@ -36,36 +39,55 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 - [ ] Push to GitHub and get the first CI build green
 - [ ] Install an unsigned build on the 5s (see `SETUP-WITHOUT-MAC.md`). Mac?: yes, device test
 
-### Phase 1: Basic camera (M1)
-- [ ] Live preview, shutter button, save JPEG to Photos
-- [ ] Camera and photo-library permission flow
+**v1 is Phases 0 to 3.** Items marked (coded) exist in the scaffold but have never been compiled or run; tick them only after a device test.
+
+### Phase 1: Everyday camera (M1)
+- [ ] Live preview, shutter button, save JPEG to Photos (coded)
+- [ ] Camera and photo-library permission flow (coded)
 - [ ] Front/back switch
-- Done when: a photo taken in the app appears in Photos on both phones.
+- [ ] Tap to focus and expose, with drag to adjust brightness; long-press to lock
+- [ ] Flash off/auto/on (hidden where the camera has none)
+- [ ] Pinch to zoom
+- [ ] Self-timer (3 s / 10 s)
+- [ ] Grid overlay
+- [ ] Aspect ratios: 4:3, 1:1, 16:9
+- [ ] Last-photo thumbnail and simple review
+- [ ] Volume button as shutter, haptic and visual capture feedback
+- Done when: a photo taken in the app appears in Photos on both phones, and each control above works on both (where the hardware supports it).
 
-### Phase 2: Manual controls (M2)
-- [ ] Shutter, ISO, focus, white balance sliders with Auto toggle
-- [ ] Values clamped to `activeFormat` limits per device
-- [ ] Exposure/focus lock
-- Done when: shutter and ISO visibly change the preview on both phones.
+### Phase 2: Film looks (M2)
+- [ ] `FilmLookParams` presets applied to saved photos (coded)
+- [ ] Grain, fade, vignette, warmth, date stamp (coded)
+- [ ] Live filtered preview (video data output + Metal), reduced resolution on the 5s
+- [ ] Look picker with thumbnails and favorites (scaffold only has a cycle button)
+- [ ] 6 to 8 polished looks
+- [ ] Look strength slider
+- [ ] Halation (red glow around highlights), light leaks, dust
+- [ ] Bundled `.cube` LUTs (loader coded, no LUT files yet)
+- [ ] Keep the original so the look can be changed later
+- Done when: saved photo matches the preview look, and the preview holds 20+ fps on the 5s.
 
-### Phase 3: Pro aids (M3)
-- [ ] Grid, level
+### Phase 3: Pro mode (M3)
+- [ ] "Pro" toggle; controls hidden by default
+- [ ] Shutter, ISO, focus, white balance sliders (coded)
+- [ ] Values clamped to `activeFormat` limits per device (coded)
+- [ ] Auto toggle per control (scaffold only has one global Auto)
+- [ ] Shutter priority and ISO priority: set one, the app adjusts the other (scaffold locks both)
+- Done when: shutter and ISO visibly change the preview on both phones, and in a priority mode the exposure follows changing light.
+
+### Phase 4: Pro aids (M4)
+- [ ] Level
 - [ ] Histogram (Core Image `CIAreaHistogram`)
 - [ ] Focus peaking and zebras (Core Image or Metal)
 - Done when: peaking and histogram run at 20+ fps on the 5s with a 720p preview.
 
-### Phase 4: Film looks (M4)
-- [ ] `FilmLookParams` presets applied to saved photos
-- [ ] `.cube` LUT import
-- [ ] Grain, fade, vignette, warmth
-- [ ] Date stamp and frames
-- [ ] Live filtered preview (video data output, then Metal)
-- Done when: saved photo matches the preview look.
-
 ### Phase 5: Extra modes (M5)
-- [ ] Self-timer, burst, time-lapse, double exposure
+- [ ] Film roll mode (optional, see section 6): pick a film, shoot 24 or 36, see the photos when the roll is finished
+- [ ] Frames and borders
+- [ ] User-imported `.cube` LUTs
+- [ ] Double exposure, burst, time-lapse
 - [ ] Lens picker (13 Pro Max only)
-- [ ] RAW/ProRAW, HEIC, 48MP-class options (13 Pro Max only)
+- [ ] RAW/ProRAW, HEIC (13 Pro Max only; its cameras are 12MP)
 - [ ] Video: 1080p60 on 5s; 4K and ProRes on 13 Pro Max
 
 ### Phase 6: Quality (M6)
@@ -95,20 +117,27 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 | Camera code cannot be run on Windows | Slow feedback; bugs found late | Keep logic in `FilmCamCore`; thin camera layer; CI build on every push |
 | Sideloading on iOS 12.5.8 may not work with current tools | Cannot test on 5s | Verify early with an empty app (Phase 0) |
 | Newer Xcode may raise the minimum iOS target | Build breaks for iOS 12 | Pin the Xcode version in CI; check Apple's current requirement |
-| A7 too slow for live filters plus aids | Stutter | Lower preview resolution, drop aids on old devices, Metal |
+| A7 too slow for live filters (now in v1) plus aids | Stutter | Prototype live preview on the 5s at the start of Phase 2; lower preview resolution, skip costly effects (halation, grain) in its preview, drop aids, Metal |
 | No RAW, HEIC or 4K on the 5s | Feature gaps | Capability detection; hide unsupported controls |
 | Free Apple ID installs expire in 7 days | Reinstall weekly | Accept for now; buy a Mac or the Developer Program later |
 
 ## 6. Open decisions
 
 1. Final app name and bundle ID (placeholder: `com.example.filmcam`).
-2. Live filtered preview vs preview-with-unfiltered-capture for v1. Default: apply looks after capture first, live later.
-3. Include video in v1? Default: no, photos first.
-4. Publish publicly? Default: no.
+2. Include video in v1? Default: no, photos first.
+3. Publish publicly? Default: no.
+4. Film roll mode: build it, and if so should it be the default mode? Default: optional mode in Phase 5.
+5. Where originals are kept (app storage or Photos), and how to limit the space used. Decide in Phase 2.
+
+Current assumptions (revisit if they change):
+- Film first, manual controls second.
+- The 5s stays supported. This rules out SwiftUI and limits live effects; dropping it would simplify the app considerably.
+- Live filtered preview is part of v1.
 
 ## 7. Suggested order of work
 
-1. Phase 0 CI and a "hello camera" install on the 5s. This de-risks the whole toolchain.
-2. M1 and M2 (a working manual camera).
-3. M4 (film looks), since that is the main visual hook.
-4. M3, M5, M6 as time allows.
+1. Phase 0: CI and a "hello camera" install on the 5s. This de-risks the whole toolchain.
+2. M1: a camera that is pleasant for everyday use.
+3. M2: film looks with live preview, the main reason to use the app.
+4. M3: Pro mode. This completes v1.
+5. M4, M5, M6 as time allows.

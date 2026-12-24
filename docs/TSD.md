@@ -72,7 +72,7 @@ Rules:
 
 ## 5. Capture pipeline
 
-### 5.1 v1 (M1 to M4): preview layer + post-capture look
+### 5.1 Stage 1 (M1): preview layer + post-capture look
 ```
 AVCaptureDevice → AVCaptureSession → AVCaptureVideoPreviewLayer (unfiltered preview)
                                    → AVCapturePhotoOutput (JPEG)
@@ -83,7 +83,7 @@ AVCaptureDevice → AVCaptureSession → AVCaptureVideoPreviewLayer (unfiltered 
 ```
 Chosen for simplicity and the best preview frame rate on the A7.
 
-### 5.2 v2 (M4 live preview): video data output + Core Image/Metal
+### 5.2 Stage 2 (M2 live preview, required for v1): video data output + Core Image/Metal
 ```
 AVCaptureVideoDataOutput (BGRA, ~720p on 5s)
    → CVPixelBuffer → CIImage → FilmProcessor.apply → CIContext(MTLDevice) → MTKView
