@@ -91,7 +91,7 @@ public final class FilmProcessor {
         }
         if look.lightLeak > 0 { image = addLightLeak(look.lightLeak, to: image) }
         if look.vignette > 0 { image = addVignette(look.vignette, to: image) }
-        if look.dust > 0, !lite { image = addDust(look.dust, to: image, unit: unit) }
+        if look.dust > 0, !lite { image = addDust(look.dust, date: date, to: image, unit: unit) }
         if look.grain > 0, !lite { image = addGrain(look.grain, to: image, unit: unit) }
         if look.dateStamp { image = addDateStamp(date, to: image, unit: unit) }
         return image.cropped(to: extent)
@@ -157,28 +157,48 @@ public final class FilmProcessor {
         return shade.applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
-    /// Endless opaque random colours, one per pixel, made into something by `parameters` of a colour matrix and then
-    /// enlarged to `size`. In that order: enlarging smooths, which would level out rare peaks.
-    private func noise(size: CGFloat, extent: CGRect, matrix parameters: [String: Any]) -> CIImage {
-        let cell = max(1, size)
-        let all = CIFilter(name: "CIRandomGenerator")!.outputImage!
-        return all.settingAlphaOne(in: all.extent)
-            .applyingFilter("CIColorMatrix", parameters: parameters)
-            .clamped01()
-            .transformed(by: CGAffineTransform(scaleX: cell, y: cell))
-            .cropped(to: extent)
-    }
+    /// Specks and a few hairs, white on black, 1000 x 1000. Always the same, so that a proof shows what is saved.
+    private static let dust: CIImage? = {
+        guard let bitmap = CGContext(data: nil, width: 1000, height: 1000, bitsPerComponent: 8, bytesPerRow: 0,
+                                     space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            return nil
+        }
+        var seed: UInt32 = 1
+        func random(_ range: ClosedRange<CGFloat>) -> CGFloat {
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return range.lowerBound + CGFloat(seed >> 8) / CGFloat(1 << 24) * (range.upperBound - range.lowerBound)
+        }
+        bitmap.setFillColor(CGColor(colorSpace: colorSpace, components: [0.7, 0.7, 0.7, 1])!)
+        bitmap.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.5, 0.5, 0.5, 1])!)
+        for _ in 0..<60 {
+            let size = random(1.5...4)
+            bitmap.fillEllipse(in: CGRect(x: random(0...996), y: random(0...996), width: size, height: size))
+        }
+        for _ in 0..<4 {
+            let x = random(50...900), y = random(50...900)
+            bitmap.move(to: CGPoint(x: x, y: y))
+            bitmap.addQuadCurve(to: CGPoint(x: x + random(-40...40), y: y + random(-40...40)),
+                                control: CGPoint(x: x + random(-40...40), y: y + random(-40...40)))
+            bitmap.strokePath()
+        }
+        return bitmap.makeImage().map(CIImage.init(cgImage:))
+    }()
 
-    private func addDust(_ amount: Double, to image: CIImage, unit: CGFloat) -> CIImage {
-        // Only the rare cells where red, green and blue are all near 1 stay above the threshold.
-        let steep: CGFloat = 20
-        let limit = 3 - 0.12 * CGFloat(amount)
-        let sum = CIVector(x: steep, y: steep, z: steep, w: 0)
-        let bias = -steep * limit
-        let specks = noise(size: 2 * unit, extent: image.extent, matrix: [
-            "inputRVector": sum, "inputGVector": sum, "inputBVector": sum,
-            "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
-        ])
+    private func addDust(_ amount: Double, date: Date, to image: CIImage, unit: CGFloat) -> CIImage {
+        guard let dust = FilmProcessor.dust else { return image }
+        // The sheet is turned every minute, or the same hair would lie on every photo.
+        let turns = Int(date.timeIntervalSince1970 / 60) % 4
+        let place = CGAffineTransform(translationX: -500, y: -500)
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(turns) * .pi / 2))
+            .concatenating(CGAffineTransform(scaleX: unit, y: unit))
+            .concatenating(CGAffineTransform(translationX: image.extent.midX, y: image.extent.midY))
+        let strength = CIVector(x: CGFloat(amount), y: 0, z: 0, w: 0)
+        let specks = dust
+            .transformed(by: place)
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": strength, "inputGVector": strength, "inputBVector": strength
+            ])
+            .cropped(to: image.extent)
         return specks.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
@@ -187,10 +207,15 @@ public final class FilmProcessor {
         let gain = CGFloat(amount) * 0.6
         let mono = CIVector(x: 0, y: gain, z: 0, w: 0)
         let bias = 0.5 - gain / 2
-        let grain = noise(size: unit, extent: image.extent, matrix: [
-            "inputRVector": mono, "inputGVector": mono, "inputBVector": mono,
-            "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
-        ])
+        let noise = CIFilter(name: "CIRandomGenerator")!.outputImage!
+        let size = max(1, unit)
+        let grain = noise.settingAlphaOne(in: noise.extent)
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": mono, "inputGVector": mono, "inputBVector": mono,
+                "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
+            ])
+            .transformed(by: CGAffineTransform(scaleX: size, y: size))
+            .cropped(to: image.extent)
         return grain.applyingFilter("CISoftLightBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 

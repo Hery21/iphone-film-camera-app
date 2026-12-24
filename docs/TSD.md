@@ -112,7 +112,7 @@ Detection is by querying the live device and output, never by device model name.
 | `halation` | 0...1 | Blurred red copy of the highlights, screened on |
 | `lightLeak` | 0...1 | Orange radial gradient at one edge, screened on |
 | `vignette` | 0...1 | Radial gradient, multiplied |
-| `dust`, `grain` | 0...1 | `CIRandomGenerator`, screened and soft-lit |
+| `dust`, `grain` | 0...1 | Drawn specks and hairs, screened on; `CIRandomGenerator`, soft-lit |
 | `lutName` | optional | `.cube` file in `Resources/LUTs` |
 | `dateStamp` | bool | Orange date at the bottom right |
 
