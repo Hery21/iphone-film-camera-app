@@ -61,7 +61,7 @@ jobs:
           xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/FilmCam.app
           xcrun simctl privacy "$udid" grant camera io.github.hery21.filmcam
           xcodebuild test-without-building -project FilmCam.xcodeproj -scheme FilmCam -derivedDataPath build \
-            -destination "id=$udid" | tail -80
+            -destination "id=$udid" | grep -E "error:|Test Case|Executed|TEST"
 
       # For reading where artifacts cannot be downloaded.
       - name: Print small previews
