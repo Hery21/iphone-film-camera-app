@@ -17,6 +17,27 @@ final class CameraFlowTests: XCTestCase {
         try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 
+    /// The lamp in the test picture is square: if it is not on the screen, the preview is stretched.
+    private func assertLampIsSquare(line: UInt = #line) throws {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage)
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+                                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var columns = Set<Int>(), rows = Set<Int>()
+        // The left part of the upper half, where nothing else is pure white. Below the dial.
+        for y in height / 9..<height / 2 {
+            for x in 0..<width * 2 / 5 where pixels[(y * width + x) * 4..<(y * width + x) * 4 + 3].allSatisfy({ $0 > 250 }) {
+                columns.insert(x)
+                rows.insert(y)
+            }
+        }
+        XCTAssertGreaterThan(columns.count, 20, line: line)
+        XCTAssertEqual(Double(columns.count) / Double(rows.count), 1, accuracy: 0.05, line: line)
+    }
+
     /// Answers the photo library question, if iOS asks it.
     private func allowSaving() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -68,10 +89,13 @@ final class CameraFlowTests: XCTestCase {
         app.buttons["GRID"].tap()
         app.buttons["SHAPE"].tap()
         XCTAssertTrue(app.staticTexts["1:1"].exists)
+        sleep(1)
         try screenshot("4-shutter-square-grid")
+        try assertLampIsSquare()
         app.buttons["FULL"].tap()
         sleep(1)
         try screenshot("5-full")
+        try assertLampIsSquare()
         app.buttons["BODY"].tap()
         XCTAssertFalse(app.buttons["BODY"].exists)
     }
