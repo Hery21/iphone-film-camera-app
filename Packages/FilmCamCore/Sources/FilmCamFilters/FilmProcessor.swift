@@ -24,8 +24,8 @@ public final class FilmProcessor {
 
     /// Develops an original: upright, cropped, with the look, keeping the camera's metadata.
     public func develop(_ original: Data, edit: PhotoEdit) -> Data? {
+        if edit.look.isNeutral, edit.aspect == .fourThree { return original }
         guard let image = CIImage(data: original) else { return nil }
-        let exif = (image.properties[kCGImagePropertyOrientation as String] as? NSNumber)?.int32Value ?? 1
 
         var metadata = image.properties
         metadata[kCGImagePropertyOrientation as String] = 1
@@ -34,10 +34,32 @@ public final class FilmProcessor {
             metadata[kCGImagePropertyTIFFDictionary as String] = tiff
         }
 
-        let output = apply(edit.look, to: crop(image.oriented(forExifOrientation: exif), to: edit.aspect),
+        let output = apply(edit.look, to: crop(upright(image), to: edit.aspect),
                            date: edit.date).settingProperties(metadata)
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         return context.jpegRepresentation(of: output, colorSpace: FilmProcessor.colorSpace, options: [quality: 0.95])
+    }
+
+    /// A small developed picture for the screen.
+    public func proof(_ original: Data, edit: PhotoEdit, longSide: CGFloat) -> CGImage? {
+        guard let image = CIImage(data: original) else { return nil }
+        return proof(crop(upright(image), to: edit.aspect), look: edit.look, date: edit.date, longSide: longSide)
+    }
+
+    public func proof(_ image: CIImage, look: FilmLookParams, date: Date, longSide: CGFloat) -> CGImage? {
+        let small = image.transformed(by: scale(image, toLongSide: longSide))
+        let output = apply(look, to: small.cropped(to: small.extent.integral), date: date)
+        return context.createCGImage(output, from: output.extent)
+    }
+
+    private func scale(_ image: CIImage, toLongSide longSide: CGFloat) -> CGAffineTransform {
+        let scale = longSide / max(image.extent.width, image.extent.height)
+        return CGAffineTransform(scaleX: scale, y: scale)
+    }
+
+    private func upright(_ image: CIImage) -> CIImage {
+        let exif = (image.properties[kCGImagePropertyOrientation as String] as? NSNumber)?.int32Value ?? 1
+        return image.oriented(forExifOrientation: exif)
     }
 
     /// Crops to the shape and moves the result to the origin.

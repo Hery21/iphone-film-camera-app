@@ -134,6 +134,19 @@ final class FilmProcessorTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs(centre[0] - centre[2]), 3, "monochrome")
     }
 
+    func testAnUnchangedPhotoIsNotCompressedAgain() {
+        let original = cameraJPEG(solid(0.8, 0.3, 0.3))
+        let edit = PhotoEdit(lookName: "Original", strength: 1, aspect: .fourThree, date: date)
+        XCTAssertEqual(processor.develop(original, edit: edit), original)
+    }
+
+    func testProofIsUprightAndSmall() throws {
+        let edit = PhotoEdit(lookName: "Warm 400", strength: 1, aspect: .fourThree, date: date)
+        let proof = try XCTUnwrap(processor.proof(cameraJPEG(solid(0.8, 0.3, 0.3)), edit: edit, longSide: 100))
+        XCTAssertEqual(proof.width, 75)
+        XCTAssertEqual(proof.height, 100)
+    }
+
     func testDamagedDataGivesNothing() {
         let edit = PhotoEdit(lookName: "Original", strength: 1, aspect: .fourThree, date: date)
         XCTAssertNil(processor.develop(Data([1, 2, 3]), edit: edit))
