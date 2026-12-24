@@ -28,14 +28,13 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 10))
         try screenshot("1-camera")
 
-        app.buttons["Original"].firstMatch.tap()
+        app.buttons["Change film"].tap()
         let look = app.cells["Warm 400"]
         XCTAssertTrue(look.waitForExistence(timeout: 5))
-        sleep(2)
-        try screenshot("2-looks")
         look.tap()
-        XCTAssertTrue(app.buttons["Warm 400"].exists)
-        try screenshot("3-warm-400")
+        XCTAssertEqual(app.buttons["Change film"].value as? String, "Warm 400")
+        try screenshot("2-film")
+        app.buttons["CLOSE"].tap()
 
         app.buttons["Take photo"].tap()
         allowSaving()
@@ -46,24 +45,33 @@ final class CameraFlowTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["1 / 1"].waitForExistence(timeout: 10))
         sleep(2)
-        try screenshot("4-review")
+        try screenshot("3-review")
         app.buttons["SAVE COPY"].tap()
         XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 10))
         app.buttons["CLOSE"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
     }
 
-    func testProControlsAndOptions() throws {
-        XCTAssertTrue(app.buttons["PRO"].waitForExistence(timeout: 10))
-        app.buttons["PRO"].tap()
-        XCTAssertTrue(app.staticTexts["1/125"].waitForExistence(timeout: 5))
-        app.sliders["SHUTTER"].adjust(toNormalizedSliderPosition: 0.9)
-        XCTAssertFalse(app.staticTexts["1/125"].exists)
+    func testDialWheelAndKeys() throws {
+        let shutter = app.buttons["Shutter"]
+        XCTAssertTrue(app.buttons["Mode dial"].waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "value == '1/125'"), evaluatedWith: shutter)
+        waitForExpectations(timeout: 5)
+        app.buttons["Mode dial"].tap()
+        XCTAssertEqual(app.buttons["Mode dial"].value as? String, "Shutter")
+
+        let wheel = app.descendants(matching: .any)["Control wheel"].firstMatch
+        wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+        XCTAssertNotEqual(shutter.value as? String, "1/125")
+
         app.buttons["GRID"].tap()
-        app.buttons["4:3"].tap()
-        XCTAssertTrue(app.buttons["1:1"].exists)
-        try screenshot("5-pro-square-grid")
-        app.buttons["AUTO"].tap()
-        XCTAssertTrue(app.staticTexts["1/125"].waitForExistence(timeout: 5))
+        app.buttons["SHAPE"].tap()
+        XCTAssertTrue(app.staticTexts["1:1"].exists)
+        try screenshot("4-shutter-square-grid")
+        app.buttons["FULL"].tap()
+        try screenshot("5-full")
+        app.buttons["BODY"].tap()
+        XCTAssertFalse(app.buttons["BODY"].exists)
     }
 }
