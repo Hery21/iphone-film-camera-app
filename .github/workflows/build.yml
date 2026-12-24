@@ -16,7 +16,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run package tests
+        env:
+          FILMCAM_SAMPLES: ${{ github.workspace }}/samples
         run: swift test --package-path Packages/FilmCamCore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: look-samples
+          path: samples
 
       - name: Install XcodeGen
         run: brew install xcodegen
