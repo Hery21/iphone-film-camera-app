@@ -1,21 +1,29 @@
 import Foundation
 
-/// Describes a film look. Pure data; applied by `FilmProcessor` in the app target.
+/// Describes a film look. Pure data; applied by `FilmProcessor`.
 public struct FilmLookParams: Codable, Equatable {
     public var name: String
-    /// 1.0 = unchanged.
+    /// 1 = unchanged.
     public var contrast: Double
-    /// 1.0 = unchanged, 0 = monochrome.
+    /// 1 = unchanged, 0 = monochrome.
     public var saturation: Double
     /// 0...1, lifts the black point.
     public var fade: Double
     /// -1 (cool) ... 1 (warm).
     public var warmth: Double
+    /// 0...1, blue shadows and golden highlights.
+    public var splitTone: Double
     /// 0...1
     public var grain: Double
     /// 0...1
     public var vignette: Double
-    /// Name of a `.cube` file (without extension) in the app bundle.
+    /// 0...1, red glow around highlights.
+    public var halation: Double
+    /// 0...1, orange light at one edge.
+    public var lightLeak: Double
+    /// 0...1, white specks.
+    public var dust: Double
+    /// Name of a `.cube` file (without extension) in the app bundle. Not affected by strength.
     public var lutName: String?
     public var dateStamp: Bool
 
@@ -24,8 +32,12 @@ public struct FilmLookParams: Codable, Equatable {
                 saturation: Double = 1,
                 fade: Double = 0,
                 warmth: Double = 0,
+                splitTone: Double = 0,
                 grain: Double = 0,
                 vignette: Double = 0,
+                halation: Double = 0,
+                lightLeak: Double = 0,
+                dust: Double = 0,
                 lutName: String? = nil,
                 dateStamp: Bool = false) {
         self.name = name
@@ -33,31 +45,53 @@ public struct FilmLookParams: Codable, Equatable {
         self.saturation = saturation
         self.fade = fade
         self.warmth = warmth
+        self.splitTone = splitTone
         self.grain = grain
         self.vignette = vignette
+        self.halation = halation
+        self.lightLeak = lightLeak
+        self.dust = dust
         self.lutName = lutName
         self.dateStamp = dateStamp
     }
 
     /// True if applying this look would change nothing.
-    public var isNeutral: Bool {
-        return contrast == 1 && saturation == 1 && fade == 0 && warmth == 0
-            && grain == 0 && vignette == 0 && lutName == nil && !dateStamp
+    public var isNeutral: Bool { return self == FilmLookParams(name: name) }
+
+    /// 0 = no effect, 1 = the look as designed.
+    public func scaled(by strength: Double) -> FilmLookParams {
+        var look = self
+        look.contrast = 1 + (contrast - 1) * strength
+        look.saturation = 1 + (saturation - 1) * strength
+        for path in [\FilmLookParams.fade, \.warmth, \.splitTone, \.grain, \.vignette, \.halation, \.lightLeak, \.dust] {
+            look[keyPath: path] *= strength
+        }
+        return look
     }
 
     public static let original = FilmLookParams(name: "Original")
 
     public static let presets: [FilmLookParams] = [
         original,
-        FilmLookParams(name: "Warm 400", contrast: 1.05, saturation: 1.1, fade: 0.25,
-                       warmth: 0.5, grain: 0.35, vignette: 0.25),
-        FilmLookParams(name: "Faded 70s", contrast: 0.9, saturation: 0.85, fade: 0.6,
-                       warmth: 0.35, grain: 0.5, vignette: 0.4),
-        FilmLookParams(name: "Cool Chrome", contrast: 1.15, saturation: 0.9, fade: 0.15,
-                       warmth: -0.5, grain: 0.25, vignette: 0.2),
-        FilmLookParams(name: "Disposable 98", contrast: 1.1, saturation: 1.15, fade: 0.2,
-                       warmth: 0.3, grain: 0.55, vignette: 0.45, dateStamp: true),
-        FilmLookParams(name: "Mono 400", contrast: 1.25, saturation: 0, fade: 0.1,
-                       grain: 0.6, vignette: 0.3)
+        FilmLookParams(name: "Warm 400", contrast: 1.05, saturation: 1.1, fade: 0.25, warmth: 0.5, splitTone: 0.2,
+                       grain: 0.35, vignette: 0.25, halation: 0.2),
+        FilmLookParams(name: "Faded 70s", contrast: 0.9, saturation: 0.8, fade: 0.7, warmth: 0.6,
+                       grain: 0.5, vignette: 0.4, dust: 0.4),
+        FilmLookParams(name: "Cool Chrome", contrast: 1.15, saturation: 0.85, fade: 0.15, warmth: -0.5,
+                       grain: 0.25, vignette: 0.2),
+        FilmLookParams(name: "Disposable 98", contrast: 1.15, saturation: 1.2, fade: 0.25, warmth: 0.3, splitTone: 0.4,
+                       grain: 0.55, vignette: 0.6, dateStamp: true),
+        FilmLookParams(name: "Night Tungsten", contrast: 1.1, saturation: 1.1, fade: 0.2, warmth: -0.7, splitTone: 0.7,
+                       grain: 0.45, vignette: 0.3, halation: 0.9),
+        FilmLookParams(name: "Sun Leak", contrast: 0.95, saturation: 1.05, fade: 0.4, warmth: 0.4,
+                       grain: 0.4, vignette: 0.15, halation: 0.3, lightLeak: 0.8, dust: 0.3),
+        FilmLookParams(name: "Vivid Slide", contrast: 1.25, saturation: 1.3, warmth: 0.1, splitTone: 0.1,
+                       grain: 0.1, vignette: 0.15),
+        FilmLookParams(name: "Mono 400", contrast: 1.25, saturation: 0, fade: 0.1, grain: 0.6, vignette: 0.3)
     ]
+
+    /// The preset with that name, or Original.
+    public static func named(_ name: String) -> FilmLookParams {
+        return presets.first { $0.name == name } ?? original
+    }
 }

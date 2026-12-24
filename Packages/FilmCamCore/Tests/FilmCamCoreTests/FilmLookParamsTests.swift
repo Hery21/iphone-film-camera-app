@@ -33,4 +33,29 @@ final class FilmLookParamsTests: XCTestCase {
         let back = try JSONDecoder().decode([FilmLookParams].self, from: data)
         XCTAssertEqual(back, FilmLookParams.presets)
     }
+
+    func testStrengthScalesTowardsNeutral() {
+        let look = FilmLookParams(name: "x", contrast: 1.4, saturation: 0, fade: 0.6, warmth: -0.4, splitTone: 0.2,
+                                  grain: 0.8, vignette: 0.2, halation: 0.6, lightLeak: 0.4, dust: 1, dateStamp: true)
+        let half = look.scaled(by: 0.5)
+        XCTAssertEqual(half.contrast, 1.2, accuracy: 1e-9)
+        XCTAssertEqual(half.saturation, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(half.warmth, -0.2, accuracy: 1e-9)
+        XCTAssertEqual(half.halation, 0.3, accuracy: 1e-9)
+        XCTAssertTrue(half.dateStamp, "the stamp is on or off, never faint")
+        XCTAssertEqual(look.scaled(by: 1), look)
+    }
+
+    func testZeroStrengthLeavesOnlyTheDateStamp() {
+        for preset in FilmLookParams.presets {
+            var none = preset.scaled(by: 0)
+            none.dateStamp = false
+            XCTAssertTrue(none.isNeutral, preset.name)
+        }
+    }
+
+    func testDateStampLooksLikeAnOldCompactCamera() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        XCTAssertEqual(DateStamp.text(for: Date(timeIntervalSince1970: 915_148_800), timeZone: utc), "'99  1  1")
+    }
 }
