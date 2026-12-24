@@ -148,7 +148,7 @@ final class FilmProcessorTests: XCTestCase {
     }
 
     func testDamagedDataGivesNothing() {
-        let edit = PhotoEdit(lookName: "Original", strength: 1, aspect: .fourThree, date: date)
+        let edit = PhotoEdit(lookName: "Mono 400", strength: 1, aspect: .fourThree, date: date)
         XCTAssertNil(processor.develop(Data([1, 2, 3]), edit: edit))
     }
 
