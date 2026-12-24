@@ -1,0 +1,38 @@
+name: ipa
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # On Linux: free at once, unlike the Mac runners.
+  ipa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      THEOS: /home/runner/theos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run core tests
+        run: swift test --package-path Packages/FilmCamCore
+
+      - uses: actions/cache@v4
+        id: theos
+        with:
+          path: ${{ env.THEOS }}
+          key: theos-${{ hashFiles('tools/install-theos.sh') }}
+
+      - if: steps.theos.outputs.cache-hit != 'true'
+        run: tools/install-theos.sh
+
+      - run: ./build-ipa.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FilmCam-ipa
+          path: build/FilmCam.ipa

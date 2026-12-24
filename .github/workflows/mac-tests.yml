@@ -1,17 +1,18 @@
-name: build
+name: mac-tests
 
 on:
   push:
   workflow_dispatch:
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: mac-tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  # The looks need Core Image.
+  looks:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -24,44 +25,6 @@ jobs:
         with:
           name: look-samples
           path: samples
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      # Release: the A7 needs the optimiser.
-      - name: Build for device
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project FilmCam.xcodeproj \
-            -scheme FilmCam \
-            -sdk iphoneos \
-            -configuration Release \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            build | tee build.log
-          grep -E 'FilmCam.*warning:' build.log | sort -u || true
-
-      # Ad-hoc signature, like Theos's ldid: AppSync accepts it, and xtool or Sideloadly replace it.
-      - name: Check, sign ad hoc and package
-        run: |
-          app=build/Build/Products/Release-iphoneos/FilmCam.app
-          lipo -archs "$app/FilmCam" | grep -qw arm64
-          test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = 12.0
-          find "$app/Frameworks" -name '*.dylib' -exec codesign -f -s - {} \; 2>/dev/null || true
-          codesign -f -s - "$app"
-          codesign --verify --deep "$app"
-          mkdir Payload
-          cp -R "$app" Payload/
-          zip -qry FilmCam.ipa Payload
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: FilmCam-ipa
-          path: FilmCam.ipa
 
   # A small phone, to see the tightest layout. iOS 12 itself has no simulator on these runners.
   simulator:

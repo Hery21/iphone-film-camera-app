@@ -1,8 +1,9 @@
+# For the simulator tests only. The app for the phone is built by Theos: see Makefile.
 name: FilmCam
 options:
   bundleIdPrefix: io.github.hery21
   deploymentTarget:
-    iOS: "12.0"
+    iOS: "12.2"
 packages:
   FilmCamCore:
     path: Packages/FilmCamCore
@@ -10,28 +11,19 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
 targets:
   FilmCam:
     type: application
     platform: iOS
     sources:
       - path: FilmCam
+      - path: Resources
+        excludes: [Info.plist]
     dependencies:
       - package: FilmCamCore
-    info:
-      path: FilmCam/App/Info.plist
-      properties:
-        CFBundleDisplayName: FilmCam
-        UILaunchStoryboardName: LaunchScreen
-        UIRequiredDeviceCapabilities: [arm64]
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-        NSCameraUsageDescription: FilmCam needs the camera to take photos.
-        NSPhotoLibraryAddUsageDescription: FilmCam saves your photos to the photo library.
     settings:
       base:
+        INFOPLIST_FILE: Resources/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: io.github.hery21.filmcam
     scheme:
       testTargets: [FilmCamUITests]
