@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Picture shape, as long side to short side, so it holds for portrait and landscape alike.
