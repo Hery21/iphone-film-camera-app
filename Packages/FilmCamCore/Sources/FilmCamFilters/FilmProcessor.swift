@@ -157,11 +157,14 @@ public final class FilmProcessor {
         return shade.applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
-    /// Opaque random colours in cells of `size` pixels.
-    private func noise(size: CGFloat, extent: CGRect) -> CIImage {
+    /// Endless opaque random colours, one per pixel, made into something by `parameters` of a colour matrix and then
+    /// enlarged to `size`. In that order: enlarging smooths, which would level out rare peaks.
+    private func noise(size: CGFloat, extent: CGRect, matrix parameters: [String: Any]) -> CIImage {
         let cell = max(1, size)
         let all = CIFilter(name: "CIRandomGenerator")!.outputImage!
         return all.settingAlphaOne(in: all.extent)
+            .applyingFilter("CIColorMatrix", parameters: parameters)
+            .clamped01()
             .transformed(by: CGAffineTransform(scaleX: cell, y: cell))
             .cropped(to: extent)
     }
@@ -172,14 +175,10 @@ public final class FilmProcessor {
         let limit = 3 - 0.12 * CGFloat(amount)
         let sum = CIVector(x: steep, y: steep, z: steep, w: 0)
         let bias = -steep * limit
-        let specks = noise(size: 2 * unit, extent: image.extent)
-            .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": sum, "inputGVector": sum, "inputBVector": sum,
-                "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
-            ])
-            .applyingFilter("CIColorClamp", parameters: [
-                "inputMaxComponents": CIVector(x: 0.6, y: 0.6, z: 0.6, w: 1)
-            ])
+        let specks = noise(size: 2 * unit, extent: image.extent, matrix: [
+            "inputRVector": sum, "inputGVector": sum, "inputBVector": sum,
+            "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
+        ])
         return specks.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
@@ -188,7 +187,7 @@ public final class FilmProcessor {
         let gain = CGFloat(amount) * 0.6
         let mono = CIVector(x: 0, y: gain, z: 0, w: 0)
         let bias = 0.5 - gain / 2
-        let grain = noise(size: unit, extent: image.extent).applyingFilter("CIColorMatrix", parameters: [
+        let grain = noise(size: unit, extent: image.extent, matrix: [
             "inputRVector": mono, "inputGVector": mono, "inputBVector": mono,
             "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
         ])
