@@ -8,6 +8,18 @@
 	<string>FilmCam</string>
 	<key>CFBundleExecutable</key>
 	<string>FilmCam</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconFiles</key>
+			<array>
+				<string>Icon-60</string>
+				<string>Icon-40</string>
+				<string>Icon-29</string>
+			</array>
+		</dict>
+	</dict>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.hery21.filmcam</string>
 	<key>CFBundleInfoDictionaryVersion</key>

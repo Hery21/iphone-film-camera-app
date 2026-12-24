@@ -1,0 +1,57 @@
+<!DOCTYPE html><meta charset="utf-8"><title>FilmCam artwork</title>
+<!-- The camera body, drawn at 320 x 568 like the iPhone 5s screen. render.js turns it into the images in Resources. -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#ff9f2e;
+--leather:radial-gradient(circle at 30% 30%,#3a3a3c 0 18%,#0000 42%) 0 0/5px 5px,radial-gradient(circle at 70% 70%,#0b0b0c 0 22%,#0000 46%) 0 0/5px 5px,radial-gradient(circle at 60% 20%,#2f2f31 0 14%,#0000 40%) 2px 3px/7px 6px,#1b1b1d;
+--grain:radial-gradient(circle,#ffffff0d 0 .6px,#0000 1px) 0 0/3px 3px;
+--metal:linear-gradient(180deg,#5b5d61,#3a3c40 14%,#2a2b2e 60%,#1b1c1e);
+--rim:0 0 0 2px #111112,0 0 0 3px #57595d}
+*{box-sizing:border-box}body{margin:0;background:none}
+.piece{position:relative;overflow:hidden;margin-bottom:20px}
+.body{width:320px;height:568px;background:var(--leather)}
+.plate{position:absolute;inset:0 0 auto;height:94px;background:var(--grain),var(--metal);border-bottom:1px solid #000;box-shadow:0 4px 9px #000c}
+.ring{position:absolute;left:10px;top:10px;width:76px;height:76px;border-radius:50%;background:repeating-conic-gradient(#0c0c0d 0 2.5deg,#6b6d71 3deg 4.5deg,#1a1a1c 5deg 6deg);box-shadow:0 5px 9px #000d,0 1px 0 #83858a66}
+.mark{position:absolute;left:46.5px;top:3px;width:3px;height:6px;background:var(--a);border-radius:1px}
+.lcd{position:absolute;left:98px;top:9px;width:212px;height:48px;border-radius:4px;background:linear-gradient(115deg,#ffffff38 0 28%,#fff0 28.5%),linear-gradient(160deg,#c3cbae,#98a487);box-shadow:inset 0 2px 5px #0009,0 0 0 2.5px #0d0d0e,0 3.5px 0 #6f717533}
+.key{position:absolute;top:64px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 40% 25%,#77797e,#1f2022 70%);box-shadow:0 1.5px 2px #000,0 0 0 1.5px #121213,0 2px 0 1px #6b6d7244}
+.frame{position:absolute;left:17px;width:286px;border-radius:7px;background:#070708;box-shadow:var(--rim),0 5px 10px #000,inset 0 0 7px #000}
+.window{position:absolute;top:494px;width:58px;height:58px;border-radius:7px;background:linear-gradient(#050506,#1a1a1c);box-shadow:var(--rim),0 3px 7px #000,inset 0 3px 7px #000}
+.bar{position:absolute;inset:0 0 auto;height:46px;background:var(--metal);border-bottom:1px solid #000}
+#disc{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#ffffff0a 0 .5px,#0000 1px) 0 0/3px 3px,#232427;box-shadow:inset 0 1px 1px #8b8d92,inset 0 -2px 4px #000}
+#disc b{position:absolute;inset:0;text-align:center;padding-top:3px;font:700 12px/1 "Barlow Condensed";color:#f4f4f5}
+#cap{width:26px;height:26px;border-radius:50%;background:conic-gradient(from 20deg,#75777c,#2c2d30,#8d8f94,#2c2d30,#75777c,#313235,#75777c);box-shadow:inset 0 0 0 1px #0007}
+#ridges{width:14px;height:18px;background:repeating-linear-gradient(90deg,#08080a 0 2px,#8a8c91 3px 4px,#3d3e42 5px 7px)}
+#wheel{width:286px;height:18px;border-radius:4px;box-shadow:inset 60px 0 38px -24px #000,inset -60px 0 38px -24px #000,inset 0 4px 4px #000a,inset 0 -4px 4px #000a,inset 0 0 0 1px #000}
+#shutter{width:72px;height:72px;border-radius:50%;background:repeating-conic-gradient(#101011 0 3deg,#77797e 3.5deg 5deg,#1c1c1e 5.5deg 7.5deg)}
+#shutter:before,.shut:before{content:"";position:absolute;inset:11%;border-radius:50%;background:conic-gradient(from 30deg,#d9dbdf,#8d9095,#f1f2f4,#85888d,#d9dbdf,#93969b,#d9dbdf);box-shadow:0 0 0 2px #0c0c0d,inset 0 2px 3px #fff9,inset 0 -3px 6px #0006}
+#shutter:after{content:"";position:absolute;inset:25%;border-radius:50%;background:radial-gradient(circle at 50% 78%,#f3f4f6,#a3a6ab 55%,#74777c)}
+.glow{position:absolute;left:124px;top:487px;width:72px;height:72px;border-radius:50%;box-shadow:0 5px 9px #000}
+#door{width:320px;height:116px;background:var(--grain),var(--metal);box-shadow:inset 0 1px 0 #a5a7ab88}
+#slot{width:43px;height:53px;border-radius:5px;background:#0a0a0b;box-shadow:inset 0 2px 6px #000,inset 0 -1px 0 #6b6d7266}
+#fader{width:18px;height:30px;border-radius:3px;background:linear-gradient(90deg,#4b4d51,#c9cbcf 30%,#8c8e93 47%,#111 48% 52%,#8c8e93 53%,#c9cbcf 70%,#4b4d51)}
+.can{width:33px;height:43px;color:var(--t);padding:12px 1px 0;text-align:center;font:700 8px/1.1 "Barlow Condensed"}
+.can:before{content:"";position:absolute;inset:0 1px;z-index:-1;border-radius:2px/3px;background:linear-gradient(90deg,#0009,#0000 22%,#ffffff70 36%,#fff0 52%,#0000 66%,#000a),var(--c)}
+.can{z-index:0}.can i{position:absolute;left:0;right:0;height:4.5px;border-radius:2px;background:linear-gradient(90deg,#050505,#55575a 36%,#1b1b1c 60%,#000)}
+#icon{width:512px;height:512px;background:radial-gradient(circle at 30% 30%,#3a3a3c 0 18%,#0000 42%) 0 0/14px 14px,radial-gradient(circle at 70% 70%,#0b0b0c 0 22%,#0000 46%) 0 0/14px 14px,#1b1b1d}
+#icon .top{position:absolute;inset:0 0 auto;height:112px;background:linear-gradient(#d5d7da,#8f9297);border-bottom:5px solid #000}
+#icon .red{position:absolute;left:44px;top:34px;width:70px;height:46px;border-radius:9px;background:var(--a);box-shadow:inset 0 0 0 5px #0005}
+#icon .rim{position:absolute;left:66px;top:98px;width:380px;height:380px;border-radius:50%;background:repeating-conic-gradient(#0c0c0d 0 2.5deg,#7b7d82 3deg 4.5deg,#1a1a1c 5deg 6deg);box-shadow:0 14px 26px #000}
+#icon .ring2{position:absolute;inset:26px;border-radius:50%;background:conic-gradient(from 30deg,#e9ebee,#8d9095,#f6f7f8,#85888d,#e9ebee,#93969b,#e9ebee)}
+#icon .hole{position:absolute;inset:58px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,#fff0 13%),radial-gradient(circle at 66% 70%,#ff9f2eaa 0,#ff9f2e00 32%),radial-gradient(circle,#0a0e1e 0 22%,#23356e 44%,#4a2f77 62%,#0b0b12 78%);box-shadow:inset 0 0 26px #000,0 0 0 8px #111}
+</style>
+<div class="piece body" id="body"><div class="plate"></div><div class="ring"></div><div class="mark"></div><div class="lcd"></div><div id="keys"></div>
+ <div class="frame" style="top:103px;height:359px"></div><div class="window" style="left:17px"></div><div class="window" style="left:245px"></div><div class="glow"></div></div>
+<div class="piece body" id="review"><div class="bar"></div><div class="frame" style="top:62px;height:374px"></div></div>
+<div class="piece" id="disc"><b>AUTO</b><b style="transform:rotate(90deg)">S</b><b style="transform:rotate(180deg)">ISO</b><b style="transform:rotate(270deg)">M</b></div>
+<div class="piece" id="cap"></div><div class="piece" id="ridges"></div><div class="piece" id="wheel"></div><div class="piece" id="shutter"></div>
+<div class="piece" id="door"></div><div class="piece" id="slot"></div><div class="piece" id="fader"></div><div id="cans"></div>
+<div class="piece" id="icon"><div class="top"></div><div class="red"></div><div class="rim"><div class="ring2"></div><div class="hole"></div></div></div>
+<script>
+for (let i = 0; i < 6; i++) keys.innerHTML += `<div class="key" style="left:${94 + 36.7 * i + 11.8}px"></div>`;
+for (const [name, color, text] of [['Original', '#8d9096', '#fff'], ['Warm 400', '#e9a21b', '#2a1500'],
+    ['Faded 70s', '#b8743f', '#fff3dc'], ['Cool Chrome', '#3585b8', '#fff'], ['Disposable 98', '#2e9a58', '#fff'],
+    ['Night Tungsten', '#3c3f96', '#dfe3ff'], ['Sun Leak', '#e3502a', '#fff0c9'], ['Vivid Slide', '#c1246f', '#fff'],
+    ['Mono 400', '#ececec', '#111']])
+    cans.innerHTML += `<div class="piece can" data-name="${name}" style="--c:${color};--t:${text}"><i style="top:0"></i>${name}<i style="bottom:0"></i></div>`;
+</script>
