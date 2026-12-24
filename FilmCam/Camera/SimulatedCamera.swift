@@ -19,9 +19,8 @@ final class SimulatedCamera: CameraService {
 
     override func configure(position: AVCaptureDevice.Position,
                             completion: @escaping (Result<DeviceCapabilities, Error>) -> Void) {
-        let exposure = DeviceCapabilities.ExposureLimits(iso: 32...1600, shutter: 1.0 / 8000...1.0 / 3)
-        completion(.success(DeviceCapabilities(exposure: exposure, hasFlash: position == .back, hasManualFocus: true,
-                                               hasManualWhiteBalance: true, maxZoom: 5)))
+        let exposure = ExposureLimits(iso: 32...1600, shutter: 1.0 / 8000...1.0 / 3)
+        completion(.success(DeviceCapabilities(exposure: exposure, hasFlash: position == .back, maxZoom: 5)))
     }
 
     override func start() {
@@ -29,7 +28,8 @@ final class SimulatedCamera: CameraService {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             self.delegate?.cameraService(self, didOutput: self.frame)
-            self.delegate?.cameraService(self, didMeter: Exposure(seconds: 1.0 / 125, iso: 100))
+            self.delegate?.cameraService(self, didMeter: Exposure(seconds: 1.0 / 125, iso: 100), error: 0)
+            self.delegate?.cameraService(self, didFeelGravityX: 0.05, y: -1)
         }
     }
 

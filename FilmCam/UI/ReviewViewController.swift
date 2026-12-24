@@ -13,8 +13,9 @@ final class ReviewViewController: UIViewController {
     private var needsProof = false
 
     private let picture = UIImageView()
+    private let body = CameraBody(artwork: "review")
     private let caption = Theme.label(13)
-    private let lookPicker = LookPicker()
+    private lazy var lookPicker = LookPicker(button: saveButton)
     private lazy var closeButton = Theme.button("CLOSE", target: self, action: #selector(closeTapped))
     private lazy var deleteButton = Theme.button("DELETE", target: self, action: #selector(deleteTapped))
     private lazy var saveButton = Theme.button("SAVE COPY", target: self, action: #selector(saveTapped))
@@ -46,6 +47,11 @@ final class ReviewViewController: UIViewController {
         reload()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        body.fit(in: view.safeAreaLayoutGuide.layoutFrame)
+    }
+
     private func reload() {
         darkroom.photos { [weak self] photos in
             guard let self = self else { return }
@@ -75,7 +81,7 @@ final class ReviewViewController: UIViewController {
         isProofing = true
         needsProof = false
         // Sharp enough on every phone: the picture is about two thirds of the screen high.
-        darkroom.proof(of: photos[index], longSide: view.bounds.height * 1.5) { [weak self] image in
+        darkroom.proof(of: photos[index], longSide: view.bounds.height * 1.3) { [weak self] image in
             guard let self = self else { return }
             self.picture.image = image
             self.isProofing = false
@@ -113,32 +119,13 @@ final class ReviewViewController: UIViewController {
         present(sheet, animated: true)
     }
 
+    /// Positions are those of the artwork, art/camera.html.
     private func layOut() {
-        let bar = UIStackView(arrangedSubviews: [closeButton, caption, deleteButton])
-        bar.distribution = .fillEqually
-        let guide = view.safeAreaLayoutGuide
-        view.add(bar, [
-            bar.topAnchor.constraint(equalTo: guide.topAnchor),
-            bar.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            bar.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            bar.heightAnchor.constraint(equalToConstant: 44)
-        ])
-        view.add(saveButton, [
-            saveButton.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-            saveButton.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
-            saveButton.widthAnchor.constraint(equalToConstant: 160),
-            saveButton.heightAnchor.constraint(equalToConstant: 44)
-        ])
-        view.add(lookPicker, [
-            lookPicker.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            lookPicker.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            lookPicker.bottomAnchor.constraint(equalTo: saveButton.topAnchor)
-        ])
-        view.add(picture, [
-            picture.topAnchor.constraint(equalTo: bar.bottomAnchor),
-            picture.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            picture.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            picture.bottomAnchor.constraint(equalTo: lookPicker.topAnchor)
-        ])
+        view.addSubview(body)
+        body.add(closeButton, x: 0, y: 0, width: 90, height: 46)
+        body.add(caption, x: 90, y: 0, width: 140, height: 46)
+        body.add(deleteButton, x: 230, y: 0, width: 90, height: 46)
+        body.add(picture, x: 22, y: 67, width: 276, height: 364)
+        body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
     }
 }

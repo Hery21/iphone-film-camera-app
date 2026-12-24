@@ -1,4 +1,3 @@
-import CoreImage
 import FilmCamCore
 import FilmCamFilters
 import Photos
@@ -58,18 +57,6 @@ final class Darkroom {
                     .map { UIImage(cgImage: $0) }
             }
             DispatchQueue.main.async { completion(image) }
-        }
-    }
-
-    /// The picture in every look, by look name.
-    func samples(of image: CIImage, completion: @escaping ([String: UIImage]) -> Void) {
-        queue.async {
-            var samples: [String: UIImage] = [:]
-            for look in FilmLookParams.presets {
-                samples[look.name] = self.processor.proof(image, look: look, date: Date(), longSide: 160)
-                    .map { UIImage(cgImage: $0) }
-            }
-            DispatchQueue.main.async { completion(samples) }
         }
     }
 

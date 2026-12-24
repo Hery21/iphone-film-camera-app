@@ -6,8 +6,10 @@ import FilmCamCore
 protocol CameraServiceDelegate: AnyObject {
     /// Called on the video queue for every preview frame, upright.
     func cameraService(_ service: CameraService, didOutput frame: CVPixelBuffer)
-    /// What the camera currently uses, a few times per second.
-    func cameraService(_ service: CameraService, didMeter exposure: Exposure)
+    /// What the camera currently uses, a few times per second. `error`: stops too bright (+) or too dark (-).
+    func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float)
+    /// Gravity along the screen's right and top edges, in g.
+    func cameraService(_ service: CameraService, didFeelGravityX x: Double, y: Double)
     func cameraServiceWillCapture(_ service: CameraService)
     func cameraService(_ service: CameraService, didCapture photo: Data)
     func cameraService(_ service: CameraService, didFail error: Error)
@@ -23,17 +25,6 @@ enum CameraServiceError: LocalizedError {
         case .noPhoto: return "The camera returned no photo."
         }
     }
-}
-
-/// What the user fixed by hand; nil means automatic.
-struct ManualControls: Equatable {
-    var shutter: Double?
-    var iso: Double?
-    /// 0 (near) ... 1 (far)
-    var focus: Float?
-    var kelvin: Float?
-
-    var fixesExposure: Bool { return shutter != nil || iso != nil }
 }
 
 /// Owns the capture session. All device and session work runs on `sessionQueue`.
@@ -120,9 +111,10 @@ class CameraService: NSObject {
     func start() {
         sessionQueue.async { if !self.session.isRunning { self.session.startRunning() } }
         guard motion.isAccelerometerAvailable else { return }
-        motion.accelerometerUpdateInterval = 0.2
+        motion.accelerometerUpdateInterval = 0.1
         motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
             guard let self = self, let a = data?.acceleration else { return }
+            self.delegate?.cameraService(self, didFeelGravityX: a.x, y: a.y)
             self.sessionQueue.async { self.orientation = self.orientation.updated(x: a.x, y: a.y) }
         }
     }
@@ -262,7 +254,7 @@ class CameraService: NSObject {
     }
 
     private func setExposure(_ exposure: Exposure, on d: AVCaptureDevice) {
-        let limits = DeviceCapabilities.ExposureLimits(d.activeFormat)
+        let limits = ExposureLimits(d.activeFormat)
         let seconds = ExposureMath.clamp(exposure.seconds, limits.shutter.lowerBound, limits.shutter.upperBound)
         let iso = ExposureMath.clamp(exposure.iso, limits.iso.lowerBound, limits.iso.upperBound)
         d.setExposureModeCustom(duration: CMTimeMakeWithSeconds(seconds, preferredTimescale: 1_000_000_000),
@@ -274,18 +266,20 @@ class CameraService: NSObject {
     private func meter() {
         guard let d = device else { return }
         var exposure = Exposure(d)
-        DispatchQueue.main.async { self.delegate?.cameraService(self, didMeter: exposure) }
+        let offset = d.exposureTargetOffset
+        DispatchQueue.main.async { [exposure] in
+            self.delegate?.cameraService(self, didMeter: exposure, error: offset)
+        }
 
         guard d.exposureMode == .custom, (controls.shutter == nil) != (controls.iso == nil) else { return }
-        let limits = DeviceCapabilities.ExposureLimits(d.activeFormat)
-        let offset = Double(d.exposureTargetOffset)
+        let limits = ExposureLimits(d.activeFormat)
         if let shutter = controls.shutter {
             exposure.seconds = shutter
-            exposure.iso = ExposureControl.adjusted(exposure.iso, offset: offset,
+            exposure.iso = ExposureControl.adjusted(exposure.iso, offset: Double(offset),
                                                     min: limits.iso.lowerBound, max: limits.iso.upperBound)
         } else if let iso = controls.iso {
             exposure.iso = iso
-            exposure.seconds = ExposureControl.adjusted(exposure.seconds, offset: offset,
+            exposure.seconds = ExposureControl.adjusted(exposure.seconds, offset: Double(offset),
                                                         min: limits.shutter.lowerBound, max: limits.shutter.upperBound)
         }
         withDevice { self.setExposure(exposure, on: $0) }

@@ -8,10 +8,14 @@ final class PreviewView: MTKView {
 
     var look = FilmLookParams.original
     var aspect = AspectRatio.fourThree { didSet { setNeedsLayout() } }
-    var showsGrid = false { didSet { grid.isHidden = !showsGrid } }
+    /// The grid comes with a level.
+    var showsGrid = false {
+        didSet {
+            grid.isHidden = !showsGrid
+            level.isHidden = !showsGrid
+        }
+    }
 
-    /// The last frame, cropped but without a look.
-    private(set) var lastPicture: CIImage?
     /// Where the picture is, in points.
     var pictureRect: CGRect { return Framing.fit(aspect.crop(PreviewView.frameShape).size, in: bounds) }
 
@@ -21,6 +25,7 @@ final class PreviewView: MTKView {
     private let processor: FilmProcessor
     private let commandQueue: MTLCommandQueue?
     private let grid = CAShapeLayer()
+    private let level = CAShapeLayer()
     private var budget = PreviewBudget()
     private var isDrawing = false
 
@@ -39,6 +44,10 @@ final class PreviewView: MTKView {
         grid.lineWidth = 0.5
         grid.isHidden = true
         layer.addSublayer(grid)
+        level.lineWidth = 2
+        level.isHidden = true
+        level.path = UIBezierPath(rect: CGRect(x: -40, y: 0, width: 80, height: 0)).cgPath
+        layer.addSublayer(level)
     }
 
     required init(coder: NSCoder) { fatalError("not used") }
@@ -52,7 +61,6 @@ final class PreviewView: MTKView {
         let start = CACurrentMediaTime()
         let bounds = CGRect(origin: .zero, size: drawableSize)
         let picture = processor.crop(CIImage(cvPixelBuffer: frame), to: aspect)
-        lastPicture = picture
 
         // Scaled first: on a small screen that leaves fewer pixels to filter.
         let target = Framing.fit(picture.extent.size, in: bounds).integral
@@ -72,6 +80,15 @@ final class PreviewView: MTKView {
             }
         }
         commands.commit()
+    }
+
+    /// Keeps the level's line on the true horizon. It lights up when the phone is straight.
+    func showGravity(x: Double, y: Double) {
+        guard showsGrid else { return }
+        let tilt = CaptureOrientation.tilt(x: x, y: y)
+        level.isHidden = tilt == nil
+        level.strokeColor = (abs(tilt ?? 90) < 1 ? Theme.accent : UIColor(white: 1, alpha: 0.8)).cgColor
+        level.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(-atan2(x, -y))))
     }
 
     /// The tap as a fraction of the picture, from its top left; nil outside it.
@@ -98,5 +115,6 @@ final class PreviewView: MTKView {
             path.addLine(to: CGPoint(x: rect.maxX, y: y))
         }
         grid.path = path.cgPath
+        level.position = CGPoint(x: rect.midX, y: rect.midY)
     }
 }

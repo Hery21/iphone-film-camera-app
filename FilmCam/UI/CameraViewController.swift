@@ -2,7 +2,7 @@ import AVFoundation
 import FilmCamCore
 import UIKit
 
-/// The camera screen: options on top, the viewfinder, then thumbnail, shutter and looks.
+/// The camera screen: a drawn camera body around the live picture.
 final class CameraViewController: UIViewController {
 
     private static let settingsKey = "settings"
@@ -22,7 +22,9 @@ final class CameraViewController: UIViewController {
     private var capabilities: DeviceCapabilities?
     private var position = AVCaptureDevice.Position.back
     private var zoom: CGFloat = 1
-    private var bias: Float = 0
+    private var controls = CameraControls()
+    private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
+    private var meterError: Float = 0
     private var biasAtPanStart: Float = 0
     private var countdown: Timer?
     private var isCapturing = false
@@ -32,22 +34,28 @@ final class CameraViewController: UIViewController {
 
     // MARK: Views
 
+    private let body = CameraBody(artwork: "body")
     private let preview = PreviewView()
+    private let dial = ModeDial()
+    private let display = StatusDisplay()
+    private let wheel = ControlWheel()
+    /// Behind the picture when it covers the top plate.
+    private let cover = UIView()
     private let reticle = UIView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))
-    private let status = Theme.label(14)
+    private let status = Theme.label(15)
     private let countdownLabel = Theme.label(120)
-    private let lookPicker = LookPicker()
-    private let proPanel = ProPanel()
 
-    private lazy var flashButton = Theme.button("", target: self, action: #selector(flashTapped))
-    private lazy var timerButton = Theme.button("", target: self, action: #selector(timerTapped))
-    private lazy var aspectButton = Theme.button("", target: self, action: #selector(aspectTapped))
-    private lazy var gridButton = Theme.button("GRID", target: self, action: #selector(gridTapped))
-    private lazy var proButton = Theme.button("PRO", target: self, action: #selector(proTapped))
-    private lazy var flipButton = Theme.button("FLIP", target: self, action: #selector(flipTapped))
-    private lazy var lookButton = Theme.button("", target: self, action: #selector(lookTapped))
+    private lazy var flashKey = Theme.button("FLASH", size: 9, target: self, action: #selector(flashTapped))
+    private lazy var timerKey = Theme.button("TIMER", size: 9, target: self, action: #selector(timerTapped))
+    private lazy var shapeKey = Theme.button("SHAPE", size: 9, target: self, action: #selector(shapeTapped))
+    private lazy var gridKey = Theme.button("GRID", size: 9, target: self, action: #selector(gridTapped))
+    private lazy var flipKey = Theme.button("FLIP", size: 9, target: self, action: #selector(flipTapped))
+    private lazy var fullKey = Theme.button("FULL", size: 9, target: self, action: #selector(fullTapped))
+    private lazy var bodyButton = Theme.button("BODY", size: 13, target: self, action: #selector(fullTapped))
+    private lazy var filmButton = Theme.button("", target: self, action: #selector(filmTapped))
     private lazy var thumbnail = Theme.button("", target: self, action: #selector(thumbnailTapped))
     private lazy var shutterButton = Theme.button("", target: self, action: #selector(shutterTapped))
+    private lazy var lookPicker = LookPicker(button: Theme.button("CLOSE", target: self, action: #selector(filmTapped)))
 
     override var prefersStatusBarHidden: Bool { return true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { return .portrait }
@@ -71,7 +79,11 @@ final class CameraViewController: UIViewController {
             self.settings.toggleFavorite(name)
             self.lookPicker.show(settings: self.settings)
         }
-        proPanel.onChange = { [weak self] controls in self?.camera.apply(controls) }
+        display.onTap = { [weak self] setting in self?.change { $0.tap(setting) } }
+        wheel.onTurn = { [weak self] amount in
+            guard let self = self, let limits = self.capabilities?.exposure else { return }
+            self.change { $0.turnWheel(by: amount, metered: self.metered, limits: limits) }
+        }
         lookPicker.show(settings: settings)
         lookPicker.select(settings.look.name, strength: settings.lookStrength)
         showSettings()
@@ -82,6 +94,11 @@ final class CameraViewController: UIViewController {
         center.addObserver(self, selector: #selector(resignedActive), name: UIApplication.willResignActiveNotification,
                            object: nil)
         askForCamera()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        body.fit(in: view.safeAreaLayoutGuide.layoutFrame)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -131,17 +148,26 @@ final class CameraViewController: UIViewController {
             case .success(let capabilities):
                 self.capabilities = capabilities
                 self.zoom = 1
-                self.bias = 0
+                self.controls = CameraControls()
                 self.reticle.isHidden = true
                 self.isLocked = false
-                self.proPanel.reset(for: capabilities)
-                self.flashButton.isEnabled = capabilities.hasFlash
+                self.showControls()
+                self.flashKey.isEnabled = capabilities.hasFlash
                 self.shutterButton.isEnabled = true
                 self.camera.start()
             case .failure(let error):
                 self.status.text = error.localizedDescription
             }
         }
+    }
+
+    /// Changes the dial, the wheel or the brightness, and tells the camera.
+    private func change(_ body: (inout CameraControls) -> Void) {
+        let old = controls
+        body(&controls)
+        if controls.manual != old.manual { camera.apply(controls.manual) }
+        if controls.bias != old.bias { camera.setBias(controls.bias) }
+        showControls()
     }
 
     private func capture() {
@@ -183,7 +209,7 @@ final class CameraViewController: UIViewController {
         showSettings()
     }
 
-    @objc private func aspectTapped() {
+    @objc private func shapeTapped() {
         settings.aspect = settings.aspect.next
         reticle.isHidden = true
         showSettings()
@@ -200,20 +226,16 @@ final class CameraViewController: UIViewController {
         configureCamera()
     }
 
-    @objc private func lookTapped() {
-        proPanel.isHidden = true
-        lookPicker.isHidden.toggle()
-        showSettings()
-        guard !lookPicker.isHidden, let picture = preview.lastPicture else { return }
-        darkroom.samples(of: picture) { [weak self] in self?.lookPicker.show(samples: $0) }
-    }
+    @objc private func dialTapped() { change { $0.turnDial(metered: metered) } }
 
-    /// Leaving Pro makes everything automatic again, so a hidden setting never spoils a photo.
-    @objc private func proTapped() {
-        lookPicker.isHidden = true
-        proPanel.isHidden.toggle()
-        if proPanel.isHidden { proPanel.resetToAutomatic() }
-        showSettings()
+    @objc private func filmTapped() { lookPicker.isHidden.toggle() }
+
+    /// The picture over the whole width, or inside the camera body.
+    @objc private func fullTapped() {
+        cover.isHidden.toggle()
+        bodyButton.isHidden = cover.isHidden
+        reticle.isHidden = true
+        placePreview()
     }
 
     @objc private func thumbnailTapped() {
@@ -241,7 +263,7 @@ final class CameraViewController: UIViewController {
         let point = gesture.location(in: preview)
         guard capabilities != nil, let position = preview.positionInPicture(point) else { return }
         camera.focus(at: preview.sensorPoint(position, mirrored: self.position == .front), lock: lock)
-        setBias(0)
+        change { $0.bias = 0 }
         isLocked = lock
 
         reticle.center = point
@@ -253,16 +275,11 @@ final class CameraViewController: UIViewController {
     }
 
     @objc private func previewDragged(_ gesture: UIPanGestureRecognizer) {
-        if gesture.state == .began { biasAtPanStart = bias }
+        if gesture.state == .began { biasAtPanStart = controls.bias }
         let up = -gesture.translation(in: preview).y / preview.pictureRect.height
-        setBias(ExposureControl.bias(start: biasAtPanStart, dragUp: Float(up)))
-        status.text = ExposureControl.biasLabel(bias)
+        change { $0.bias = ExposureControl.bias(start: biasAtPanStart, dragUp: Float(up)) }
+        status.text = ExposureControl.biasLabel(controls.bias)
         if gesture.state == .ended || gesture.state == .cancelled { showRestingStatus() }
-    }
-
-    private func setBias(_ new: Float) {
-        bias = new
-        camera.setBias(new)
     }
 
     @objc private func previewPinched(_ gesture: UIPinchGestureRecognizer) {
@@ -279,18 +296,23 @@ final class CameraViewController: UIViewController {
     private func showRestingStatus() { status.text = isLocked ? "AE/AF LOCK" : nil }
 
     private func showSettings() {
-        flashButton.setTitle("FLASH \(settings.flash.rawValue.uppercased())", for: .normal)
-        flashButton.isSelected = settings.flash != .off
-        timerButton.setTitle(settings.timer == .off ? "TIMER" : "\(settings.timer.rawValue) S", for: .normal)
-        timerButton.isSelected = settings.timer != .off
-        aspectButton.setTitle(settings.aspect.rawValue, for: .normal)
-        gridButton.isSelected = settings.showsGrid
-        proButton.isSelected = !proPanel.isHidden
-        lookButton.setTitle(settings.look.name, for: .normal)
-        lookButton.isSelected = !lookPicker.isHidden
+        flashKey.isSelected = settings.flash != .off
+        timerKey.isSelected = settings.timer != .off
+        gridKey.isSelected = settings.showsGrid
+        filmButton.setImage(UIImage(named: settings.look.name), for: .normal)
+        filmButton.accessibilityValue = settings.look.name
         preview.look = settings.look.scaled(by: settings.lookStrength)
         preview.aspect = settings.aspect
         preview.showsGrid = settings.showsGrid
+        showControls()
+    }
+
+    private func showControls() {
+        dial.show(controls.mode)
+        var options = [settings.aspect.rawValue]
+        if settings.timer != .off { options.insert("\(settings.timer.rawValue)s", at: 0) }
+        if settings.flash != .off { options.insert(settings.flash == .on ? "FL" : "FL:A", at: 0) }
+        display.show(controls, metered: metered, error: meterError, options: options.joined(separator: " "))
     }
 
     private func updateThumbnail() {
@@ -304,86 +326,58 @@ final class CameraViewController: UIViewController {
         }
     }
 
+    /// Positions are those of the artwork, art/camera.html.
     private func layOut() {
-        let options = UIStackView(arrangedSubviews: [flashButton, timerButton, aspectButton, gridButton, proButton,
-                                                     flipButton])
-        options.distribution = .fillEqually
-        options.spacing = 4
+        view.addSubview(body)
+        dial.addTarget(self, action: #selector(dialTapped), for: .touchUpInside)
+        body.add(dial, x: 10, y: 10, width: 76, height: 76)
+        body.add(display, x: 98, y: 9, width: 212, height: 48)
+        for (index, key) in [flashKey, timerKey, shapeKey, gridKey, flipKey, fullKey].enumerated() {
+            // The lettering stands below the drawn button; both can be touched.
+            key.contentVerticalAlignment = .bottom
+            key.contentEdgeInsets.bottom = 2
+            body.add(key, x: 94 + 36.7 * CGFloat(index), y: 58, width: 36.7, height: 36)
+        }
+        body.add(wheel, x: 17, y: 468, width: 286, height: 18)
+
+        cover.backgroundColor = .black
+        cover.isHidden = true
+        body.add(cover, x: 0, y: 0, width: 320, height: 465)
+        body.addSubview(preview)
+        placePreview()
+        bodyButton.isHidden = true
+        bodyButton.titleLabel?.layer.shadowOpacity = 0.8
+        body.add(bodyButton, x: 264, y: 12, width: 52, height: 44)
+
+        thumbnail.imageView?.contentMode = .scaleAspectFill
+        thumbnail.contentHorizontalAlignment = .fill
+        thumbnail.contentVerticalAlignment = .fill
+        thumbnail.clipsToBounds = true
+        thumbnail.layer.cornerRadius = 6
+        thumbnail.accessibilityLabel = "Last photo"
+        thumbnail.isEnabled = false
+        body.add(thumbnail, x: 18, y: 495, width: 56, height: 56)
+        filmButton.accessibilityLabel = "Change film"
+        body.add(filmButton, x: 245, y: 494, width: 58, height: 58)
+        shutterButton.setImage(UIImage(named: "shutter"), for: .normal)
+        shutterButton.accessibilityLabel = "Take photo"
+        shutterButton.isEnabled = false
+        body.add(shutterButton, x: 124, y: 487, width: 72, height: 72)
 
         reticle.layer.borderColor = Theme.accent.cgColor
         reticle.layer.borderWidth = 1
         reticle.isHidden = true
         reticle.isUserInteractionEnabled = false
         preview.addSubview(reticle)
-        status.numberOfLines = 0
-        status.layer.shadowOpacity = 0.8
-        status.layer.shadowOffset = .zero
-        countdownLabel.layer.shadowOpacity = 0.5
+        body.add(status, x: 40, y: 112, width: 240, height: 60)
+        body.add(countdownLabel, x: 40, y: 200, width: 240, height: 160)
         lookPicker.isHidden = true
-        proPanel.isHidden = true
+        body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
+    }
 
-        shutterButton.backgroundColor = .white
-        shutterButton.layer.cornerRadius = 32
-        shutterButton.layer.borderWidth = 4
-        shutterButton.layer.borderColor = Theme.accent.cgColor
-        shutterButton.accessibilityLabel = "Take photo"
-        shutterButton.isEnabled = false
-        thumbnail.imageView?.contentMode = .scaleAspectFill
-        thumbnail.clipsToBounds = true
-        thumbnail.layer.cornerRadius = 6
-        thumbnail.backgroundColor = UIColor(white: 0.15, alpha: 1)
-        thumbnail.accessibilityLabel = "Last photo"
-        thumbnail.isEnabled = false
-        lookButton.titleLabel?.numberOfLines = 2
-        lookButton.titleLabel?.textAlignment = .center
-
-        let guide = view.safeAreaLayoutGuide
-        view.add(options, [
-            options.topAnchor.constraint(equalTo: guide.topAnchor),
-            options.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 8),
-            options.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -8),
-            options.heightAnchor.constraint(equalToConstant: 44)
-        ])
-        view.add(shutterButton, [
-            shutterButton.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
-            shutterButton.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -16),
-            shutterButton.widthAnchor.constraint(equalToConstant: 64),
-            shutterButton.heightAnchor.constraint(equalToConstant: 64)
-        ])
-        view.add(preview, [
-            preview.topAnchor.constraint(equalTo: options.bottomAnchor),
-            preview.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            preview.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            preview.bottomAnchor.constraint(equalTo: shutterButton.topAnchor, constant: -16)
-        ])
-        view.add(thumbnail, [
-            thumbnail.centerYAnchor.constraint(equalTo: shutterButton.centerYAnchor),
-            thumbnail.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 20),
-            thumbnail.widthAnchor.constraint(equalToConstant: 52),
-            thumbnail.heightAnchor.constraint(equalToConstant: 52)
-        ])
-        view.add(lookButton, [
-            lookButton.centerYAnchor.constraint(equalTo: shutterButton.centerYAnchor),
-            lookButton.leadingAnchor.constraint(equalTo: shutterButton.trailingAnchor, constant: 12),
-            lookButton.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -12),
-            lookButton.heightAnchor.constraint(equalToConstant: 52)
-        ])
-        for panel in [lookPicker, proPanel] {
-            view.add(panel, [
-                panel.leadingAnchor.constraint(equalTo: preview.leadingAnchor),
-                panel.trailingAnchor.constraint(equalTo: preview.trailingAnchor),
-                panel.bottomAnchor.constraint(equalTo: preview.bottomAnchor)
-            ])
-        }
-        view.add(status, [
-            status.topAnchor.constraint(equalTo: preview.topAnchor, constant: 12),
-            status.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 24),
-            status.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -24)
-        ])
-        view.add(countdownLabel, [
-            countdownLabel.centerXAnchor.constraint(equalTo: preview.centerXAnchor),
-            countdownLabel.centerYAnchor.constraint(equalTo: preview.centerYAnchor)
-        ])
+    private func placePreview() {
+        preview.frame = cover.isHidden ? CGRect(x: 22, y: 108, width: 276, height: 349)
+            : CGRect(x: 0, y: 0, width: 320, height: 465)
     }
 }
 
@@ -395,8 +389,14 @@ extension CameraViewController: CameraServiceDelegate {
         DispatchQueue.main.async { self.preview.show(frame) }
     }
 
-    func cameraService(_ service: CameraService, didMeter exposure: Exposure) {
-        proPanel.show(metered: exposure)
+    func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float) {
+        metered = exposure
+        meterError = error
+        showControls()
+    }
+
+    func cameraService(_ service: CameraService, didFeelGravityX x: Double, y: Double) {
+        preview.showGravity(x: x, y: y)
     }
 
     func cameraServiceWillCapture(_ service: CameraService) {

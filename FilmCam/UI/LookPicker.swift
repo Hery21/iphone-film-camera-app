@@ -1,50 +1,50 @@
 import FilmCamCore
 import UIKit
 
-/// A row of looks with samples, and a strength slider. Hold a look to make it a favourite.
+/// The film drawer: a canister for each look, and a strength slider. Hold a canister to make it a favourite.
 final class LookPicker: UIView {
+
+    static let height: CGFloat = 116
 
     var onChange: (_ name: String, _ strength: Double) -> Void = { _, _ in }
     var onToggleFavorite: (_ name: String) -> Void = { _ in }
 
-    private(set) var selected = FilmLookParams.original.name
+    private var selected = FilmLookParams.original.name
     private var looks: [FilmLookParams] = []
     private var favorites: Set<String> = []
-    private var samples: [String: UIImage] = [:]
 
     private let list: UICollectionView
-    private lazy var slider = Theme.slider(target: self, action: #selector(strengthChanged))
+    private let slider = UISlider()
 
-    init() {
+    /// - Parameter button: what stands to the right of the slider.
+    init(button: UIButton) {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 64, height: 84)
-        layout.minimumLineSpacing = 8
-        layout.sectionInset = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        layout.itemSize = CGSize(width: 43, height: 53)
+        layout.minimumLineSpacing = 7
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
         list = UICollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(frame: .zero)
-        backgroundColor = Theme.panel
+        layer.contents = UIImage(named: "door")?.cgImage
 
         list.backgroundColor = .clear
         list.showsHorizontalScrollIndicator = false
         list.dataSource = self
         list.delegate = self
-        list.register(LookCell.self, forCellWithReuseIdentifier: "look")
+        list.register(CanisterCell.self, forCellWithReuseIdentifier: "canister")
         list.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(held)))
-        slider.accessibilityLabel = "Look strength"
+        add(list, x: 0, y: 8, width: 320, height: 57)
 
-        add(list, [
-            list.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            list.leadingAnchor.constraint(equalTo: leadingAnchor),
-            list.trailingAnchor.constraint(equalTo: trailingAnchor),
-            list.heightAnchor.constraint(equalToConstant: 84)
-        ])
-        add(slider, [
-            slider.topAnchor.constraint(equalTo: list.bottomAnchor, constant: 4),
-            slider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
-            slider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            slider.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4)
-        ])
+        let label = Theme.label(11)
+        label.text = "STRENGTH"
+        add(label, x: 12, y: 70, width: 56, height: 40)
+        slider.minimumTrackTintColor = Theme.accent
+        slider.maximumTrackTintColor = .black
+        slider.setThumbImage(UIImage(named: "fader"), for: .normal)
+        slider.accessibilityLabel = "Look strength"
+        slider.addTarget(self, action: #selector(strengthChanged), for: .valueChanged)
+        add(slider, x: 76, y: 70, width: 160, height: 40)
+        add(button, x: 242, y: 68, width: 72, height: 44)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -59,11 +59,6 @@ final class LookPicker: UIView {
         selected = name
         slider.value = Float(strength)
         slider.isEnabled = name != FilmLookParams.original.name
-        list.reloadData()
-    }
-
-    func show(samples: [String: UIImage]) {
-        self.samples = samples
         list.reloadData()
     }
 
@@ -83,10 +78,9 @@ extension LookPicker: UICollectionViewDataSource, UICollectionViewDelegate {
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "look", for: indexPath)
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "canister", for: indexPath)
         let name = looks[indexPath.item].name
-        (cell as? LookCell)?.show(name: name, sample: samples[name], isFavorite: favorites.contains(name),
-                                  isSelected: name == selected)
+        (cell as? CanisterCell)?.show(name: name, isFavorite: favorites.contains(name), isSelected: name == selected)
         return cell
     }
 
@@ -97,43 +91,29 @@ extension LookPicker: UICollectionViewDataSource, UICollectionViewDelegate {
     }
 }
 
-private final class LookCell: UICollectionViewCell {
+private final class CanisterCell: UICollectionViewCell {
 
-    private let picture = UIImageView()
-    private let name = Theme.label(10)
+    private let canister = UIImageView()
+    private let star = Theme.label(11)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        picture.contentMode = .scaleAspectFill
-        picture.clipsToBounds = true
-        picture.backgroundColor = .darkGray
-        picture.layer.borderColor = Theme.accent.cgColor
-        name.numberOfLines = 1
-        name.adjustsFontSizeToFitWidth = true
-        name.minimumScaleFactor = 0.7
-        contentView.add(picture, [
-            picture.topAnchor.constraint(equalTo: contentView.topAnchor),
-            picture.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            picture.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            picture.heightAnchor.constraint(equalTo: picture.widthAnchor)
-        ])
-        contentView.add(name, [
-            name.topAnchor.constraint(equalTo: picture.bottomAnchor, constant: 2),
-            name.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            name.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            name.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
-        ])
+        backgroundView = UIImageView(image: UIImage(named: "slot"))
+        contentView.add(canister, x: 5, y: 5, width: 33, height: 43)
+        star.text = "★"
+        star.textColor = Theme.accent
+        contentView.add(star, x: 28, y: 1, width: 14, height: 14)
+        layer.cornerRadius = 5
+        layer.borderColor = Theme.accent.cgColor
         isAccessibilityElement = true
-        accessibilityTraits = .button
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(name: String, sample: UIImage?, isFavorite: Bool, isSelected: Bool) {
-        self.name.text = isFavorite ? "★ " + name : name
-        self.name.textColor = isSelected ? Theme.accent : .white
-        picture.image = sample
-        picture.layer.borderWidth = isSelected ? 2 : 0
+    func show(name: String, isFavorite: Bool, isSelected: Bool) {
+        canister.image = UIImage(named: name)
+        star.isHidden = !isFavorite
+        layer.borderWidth = isSelected ? 2 : 0
         accessibilityLabel = name
         accessibilityTraits = isSelected ? [.button, .selected] : .button
     }
