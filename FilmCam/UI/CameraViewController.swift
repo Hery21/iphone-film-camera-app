@@ -1,6 +1,7 @@
 import AVFoundation
 import UIKit
 import FilmCamCore
+import FilmCamFilters
 
 /// Single-screen camera: preview, shutter button, manual-control slider and look picker.
 final class CameraViewController: UIViewController {
@@ -256,9 +257,9 @@ final class CameraViewController: UIViewController {
 extension CameraViewController: CameraServiceDelegate {
 
     func cameraService(_ service: CameraService, didCapturePhoto data: Data) {
-        let look = currentLook
+        let edit = PhotoEdit(lookName: currentLook.name, strength: 1, aspect: .fourThree, date: Date())
         processingQueue.async {
-            guard let output = self.processor.processJPEG(data, look: look) else {
+            guard let output = self.processor.develop(data, edit: edit) else {
                 DispatchQueue.main.async { self.showStatus("Processing failed") }
                 return
             }

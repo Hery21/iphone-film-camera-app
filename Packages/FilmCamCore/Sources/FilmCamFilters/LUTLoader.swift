@@ -1,3 +1,4 @@
+#if canImport(CoreImage)
 import CoreImage
 import FilmCamCore
 
@@ -5,6 +6,8 @@ import FilmCamCore
 enum LUTLoader {
 
     private static var cache: [String: CubeLUT] = [:]
+    /// The preview and the photos are rendered on different queues.
+    private static let lock = NSLock()
 
     static func filter(named name: String, bundle: Bundle = .main) -> CIFilter? {
         guard let lut = load(name, bundle: bundle) else { return nil }
@@ -16,6 +19,8 @@ enum LUTLoader {
     }
 
     private static func load(_ name: String, bundle: Bundle) -> CubeLUT? {
+        lock.lock()
+        defer { lock.unlock() }
         if let cached = cache[name] { return cached }
         guard let url = bundle.url(forResource: name, withExtension: "cube"),
               let text = try? String(contentsOf: url, encoding: .utf8),
@@ -26,3 +31,4 @@ enum LUTLoader {
         return lut
     }
 }
+#endif
