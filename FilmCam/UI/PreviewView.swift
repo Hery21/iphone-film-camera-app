@@ -59,7 +59,7 @@ final class PreviewView: MTKView {
         }
         isDrawing = true
         let start = CACurrentMediaTime()
-        let bounds = CGRect(origin: .zero, size: drawableSize)
+        let bounds = CGRect(x: 0, y: 0, width: drawable.texture.width, height: drawable.texture.height)
         let picture = processor.crop(CIImage(cvPixelBuffer: frame), to: aspect)
 
         // Scaled first: on a small screen that leaves fewer pixels to filter.
@@ -101,6 +101,11 @@ final class PreviewView: MTKView {
     func sensorPoint(_ position: CGPoint, mirrored: Bool) -> CGPoint {
         return Framing.sensorPoint(u: position.x, v: position.y, frame: PreviewView.frameShape,
                                    aspect: aspect, mirrored: mirrored)
+    }
+
+    override var frame: CGRect {
+        // The next drawable was already made in the old size.
+        didSet { if frame.size != oldValue.size { releaseDrawables() } }
     }
 
     override func layoutSubviews() {

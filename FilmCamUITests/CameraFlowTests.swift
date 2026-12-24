@@ -70,6 +70,7 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1:1"].exists)
         try screenshot("4-shutter-square-grid")
         app.buttons["FULL"].tap()
+        sleep(1)
         try screenshot("5-full")
         app.buttons["BODY"].tap()
         XCTAssertFalse(app.buttons["BODY"].exists)
