@@ -28,6 +28,7 @@ final class PreviewView: MTKView {
     private let level = CAShapeLayer()
     private var budget = PreviewBudget()
     private var isDrawing = false
+    private var pending: CVPixelBuffer?
 
     init() {
         let device = MTLCreateSystemDefaultDevice()
@@ -52,14 +53,22 @@ final class PreviewView: MTKView {
 
     required init(coder: NSCoder) { fatalError("not used") }
 
-    /// Draws `frame`, or skips it while the one before is still being drawn.
-    func show(_ frame: CVPixelBuffer) {
-        guard !isDrawing, let drawable = currentDrawable, let commands = commandQueue?.makeCommandBuffer() else {
+    /// Draws `picture`, or skips it while the one before is still being drawn.
+    func show(_ picture: CVPixelBuffer) {
+        guard !isDrawing else { return }
+        pending = picture
+        // Not directly: only within draw() does MTKView follow a change of its size.
+        draw()
+        pending = nil
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let frame = pending, let drawable = currentDrawable, let commands = commandQueue?.makeCommandBuffer() else {
             return
         }
         isDrawing = true
         let start = CACurrentMediaTime()
-        let bounds = CGRect(x: 0, y: 0, width: drawable.texture.width, height: drawable.texture.height)
+        let bounds = CGRect(origin: .zero, size: drawableSize)
         let picture = processor.crop(CIImage(cvPixelBuffer: frame), to: aspect)
 
         // Scaled first: on a small screen that leaves fewer pixels to filter.
@@ -101,11 +110,6 @@ final class PreviewView: MTKView {
     func sensorPoint(_ position: CGPoint, mirrored: Bool) -> CGPoint {
         return Framing.sensorPoint(u: position.x, v: position.y, frame: PreviewView.frameShape,
                                    aspect: aspect, mirrored: mirrored)
-    }
-
-    override var frame: CGRect {
-        // The next drawable was already made in the old size.
-        didSet { if frame.size != oldValue.size { releaseDrawables() } }
     }
 
     override func layoutSubviews() {
