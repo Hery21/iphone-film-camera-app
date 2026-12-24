@@ -13,10 +13,11 @@ Image. No store, no dependencies.
 ## Commands
 
 - `swift test --package-path Packages/FilmCamCore`: tests of the logic, on Linux too. Run before every commit.
-- `git push`: GitHub Actions tests the film looks, runs the UI tests in the simulator and builds `FilmCam-ipa`. The run
-  also has `look-samples` and `screenshots` to look at. Linux cannot compile the app itself.
-- `./deploy.sh`: installs the newest successful build of this branch on the USB-connected 5s, signed by xtool.
-  `./deploy.sh --jailbroken` installs it as it is, for a phone with AppSync Unified.
+- `THEOS=~/theos-swift ./build-ipa.sh`: builds `build/FilmCam.ipa` on Linux and checks it can start on iOS 12.
+  `tools/install-theos.sh` installs that Theos.
+- `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and the UI, and has
+  `look-samples` and `screenshots` to look at; Mac runners can take long to start.
+- `./deploy.sh`: signs the newest build with xtool and installs it on the USB-connected 5s, which is not jailbroken.
 
 ## Rules
 

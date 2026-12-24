@@ -26,7 +26,7 @@ Not possible: a real aperture control. Both target phones have fixed-aperture le
 | Formats | JPEG | JPEG, HEIC, ProRAW |
 | Video | up to 1080p60 | 4K, ProRes (iOS 15.1+) |
 
-Deployment target: **iOS 12.0**. Everything newer sits behind `#available` checks.
+Deployment target: **iOS 12.2**. Everything newer sits behind `#available` checks.
 
 ## 3. Scope by phase
 
@@ -37,7 +37,7 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 - [x] `FilmCamCore` Swift package: pure logic, testable without Apple frameworks
 - [x] XcodeGen spec + GitHub Actions workflow
 - [x] Push to GitHub and get the first CI build green
-- [ ] Install an unsigned build on the 5s (see `SETUP-WITHOUT-MAC.md`). Mac?: yes, device test
+- [ ] Install a build on the 5s (see `install.md`). Mac?: yes, device test
 
 **v1 is Phases 0 to 3.** A tick means built and tested as far as CI can. What was seen working on the phone is recorded
 in [device-checklist.md](device-checklist.md).

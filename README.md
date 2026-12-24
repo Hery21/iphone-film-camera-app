@@ -2,12 +2,12 @@
 
 Manual-control camera with retro film looks for iPhone. Made for the **iPhone 5s (iOS 12.5.8)**; newer iPhones should work too.
 
-Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.0.
+Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 
 ## Docs
 - [docs/PLAN.md](docs/PLAN.md): goals, phases, risks, what you need
 - [docs/TSD.md](docs/TSD.md): technical specification
-- [docs/SETUP-WITHOUT-MAC.md](docs/SETUP-WITHOUT-MAC.md): build and install from Linux
+- [docs/install.md](docs/install.md): build and install from Linux
 
 - [docs/device-checklist.md](docs/device-checklist.md): what to try on the phone
 
