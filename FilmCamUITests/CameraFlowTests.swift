@@ -27,8 +27,8 @@ final class CameraFlowTests: XCTestCase {
                                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         var columns = Set<Int>(), rows = Set<Int>()
-        // The left part of the upper half, where nothing else is pure white. Below the dial.
-        for y in height / 9..<height / 2 {
+        // The left part of the upper half, below the white lettering of the keys: nothing else there is pure white.
+        for y in height * 18 / 100..<height / 2 {
             for x in 0..<width * 2 / 5 where pixels[(y * width + x) * 4..<(y * width + x) * 4 + 3].allSatisfy({ $0 > 250 }) {
                 columns.insert(x)
                 rows.insert(y)
