@@ -13,4 +13,10 @@ public enum CaptureOrientation {
         if abs(y) > 0.5, abs(y) > abs(x) * 1.5 { return y < 0 ? .portrait : .portraitUpsideDown }
         return self
     }
+
+    /// Degrees the phone leans from the nearest upright or level position (-45...45); nil when it lies flat.
+    public static func tilt(x: Double, y: Double) -> Double? {
+        guard x * x + y * y > 0.25 else { return nil }
+        return (atan2(x, -y) * 180 / .pi).remainder(dividingBy: 90)
+    }
 }

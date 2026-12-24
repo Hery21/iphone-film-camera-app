@@ -41,4 +41,11 @@ public enum ExposureControl {
         let seconds = shutter ?? iso.map { light / $0 } ?? metered.seconds
         return Exposure(seconds: seconds, iso: iso ?? light / seconds)
     }
+
+    /// A light meter of seven characters: the pointer stands on the error in stops, 0 in the middle.
+    public static func meter(_ stops: Float) -> String {
+        var scale = Array("-··0··+")
+        if stops.isFinite { scale[Int(min(max(stops, -3), 3).rounded()) + 3] = "▼" }
+        return String(scale)
+    }
 }
