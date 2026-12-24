@@ -16,21 +16,26 @@ Add a line in the same commit as the feature it covers.
   cameras, and 1:1).
 - ☐ Drag up and down changes the brightness. Hold locks (AE/AF LOCK) and a tap unlocks.
 - ☐ Pinch zooms up to 5x, and the photo is zoomed too.
+- ☐ FULL shows the picture over the whole width, BODY brings the camera back. Tapping to focus still hits the spot.
 - ☐ FLASH off, auto and on. TIMER 3 and 10 seconds; the shutter cancels a countdown.
 - ☐ 4:3, 1:1 and 16:9: the photo contains exactly what the preview showed. The grid lies on the picture.
+- ☐ With GRID on, the level's line stays on the horizon however you hold the phone, and turns orange when straight.
 - ☐ Both volume buttons take a photo, no volume display appears, music keeps playing and stays at its volume.
 
 ## Film looks
 - ☐ Each look: the photo matches the preview. Grain, dust and halation may be missing in the preview if the phone is
   too slow for them; note whether that happens and how smooth it is.
-- ☐ The look samples appear. Strength slider works. Holding a look adds and removes its ★.
+- ☐ The film window opens the drawer of canisters. Strength slider works. Holding a canister adds and removes its ★.
 - ☐ The date stamp shows today's date, upright, in portrait and landscape photos.
 - ☐ Look, strength, flash, timer, shape and grid are remembered after closing the app.
 
-## Pro
-- ☐ SHUTTER and ISO change the photo. With only one fixed, the brightness stays right when you point from dark to light.
-- ☐ With both fixed, the brightness changes with the light.
-- ☐ FOCUS from near to far, WB from blue to orange. AUTO returns each one. Closing PRO makes all automatic.
+## Camera body
+- ☐ The body fills the screen; nothing is cut off or misplaced, and all lettering is readable.
+- ☐ A tap turns the dial: AUTO, S, ISO, M. The picture does not jump when it turns.
+- ☐ The wheel turns smoothly under the finger and changes what is dark on the display: easy enough to hit and to aim?
+- ☐ The small keys and the display's values are easy enough to hit.
+- ☐ S or ISO: the brightness stays right when you point from dark to light. M: it changes, and the ▼ shows by how much.
+- ☐ WB from blue to orange, AF from near to far with the wheel. A second tap makes each automatic again.
 
 ## Review
 - ☐ Swipe between photos, choose another look, SAVE COPY: a second photo appears in Photos.

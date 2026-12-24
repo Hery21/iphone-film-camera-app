@@ -7,7 +7,7 @@ A film camera app for iPhone, with manual controls one tap away.
 
 1. Film first: retro looks (grain, fade, vignette, halation, light leaks, LUTs, date stamp, frames), visible live in the viewfinder.
 2. The everyday basics people expect from any camera app: tap to focus, flash, zoom, timer, photo review.
-3. Manual shutter, ISO, focus and white balance behind a "Pro" toggle.
+3. Manual shutter, ISO, focus and white balance on the mode dial.
 4. All of this on **iPhone 5s (iOS 12.5.8)** and **iPhone 13 Pro Max** from one codebase. Features turn on or off by detecting the device at runtime.
 5. Developable from **Windows/Ubuntu** until a Mac is available.
 
@@ -60,7 +60,7 @@ in [device-checklist.md](device-checklist.md).
 - [x] `FilmLookParams` presets applied to saved photos
 - [x] Grain, fade, vignette, warmth, date stamp
 - [x] Live filtered preview (video data output + Metal), reduced resolution on the 5s
-- [x] Look picker with thumbnails and favorites
+- [x] Look picker with favorites
 - [x] 8 looks (to be polished on real photos)
 - [x] Look strength slider
 - [x] Halation (red glow around highlights), light leaks, dust
@@ -69,15 +69,15 @@ in [device-checklist.md](device-checklist.md).
 - Done when: saved photo matches the preview look, and the preview holds 20+ fps on the 5s.
 
 ### Phase 3: Pro mode (M3)
-- [x] "Pro" toggle; controls hidden by default
-- [x] Shutter, ISO, focus, white balance sliders
+- [x] A camera body like a DSLR's: mode dial (AUTO, S, ISO, M), control wheel, status display, film canisters
+- [x] Shutter, ISO, focus and white balance on the wheel; full-width picture on demand
 - [x] Values clamped to `activeFormat` limits per device
-- [x] Auto button per control
+- [x] Automatic again per control
 - [x] Shutter priority and ISO priority: set one, the app adjusts the other
 - Done when: shutter and ISO visibly change the preview on both phones, and in a priority mode the exposure follows changing light.
 
 ### Phase 4: Pro aids (M4)
-- [ ] Level
+- [x] Level, together with the grid
 - [ ] Histogram (Core Image `CIAreaHistogram`)
 - [ ] Focus peaking and zebras (Core Image or Metal)
 - Done when: peaking and histogram run at 20+ fps on the 5s with a 720p preview.
@@ -97,7 +97,8 @@ in [device-checklist.md](device-checklist.md).
 - [ ] Crash and memory checks
 
 ### Phase 7: Release (optional)
-- [ ] Icon, name, privacy policy
+- [x] Icon
+- [ ] Name, privacy policy
 - [ ] Apple Developer membership ($99/yr), TestFlight, App Store
 
 ## 4. What you need

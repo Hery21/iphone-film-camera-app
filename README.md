@@ -11,10 +11,13 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 
 - [docs/device-checklist.md](docs/device-checklist.md): what to try on the phone
 
+<img src="Resources/body@2x.png" width="240" alt="The camera body">
+
 ## What it does
 - Live film looks with a strength slider: grain, halation, light leaks, dust, date stamp
 - Tap to focus, drag for brightness, hold to lock, pinch to zoom, flash, timer, grid, 4:3 / 1:1 / 16:9, volume buttons
-- Pro: shutter, ISO, focus and white balance, each manual or automatic
+- Looks and works like a camera: mode dial, control wheel, status display, film canisters
+- Shutter, ISO, focus and white balance, each manual or automatic; grid with a level
 - Keeps the originals, so a photo can be developed again with another look
 
 **Status:** v1 is built and tested in CI. **It has not been run on a phone yet.**
