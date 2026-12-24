@@ -4,13 +4,18 @@ on:
   push:
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run core tests
+      - name: Run package tests
         run: swift test --package-path Packages/FilmCamCore
 
       - name: Install XcodeGen
@@ -19,26 +24,34 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build for device (unsigned)
+      # Release: the A7 needs the optimiser.
+      - name: Build for device
         run: |
+          set -o pipefail
           xcodebuild \
             -project FilmCam.xcodeproj \
             -scheme FilmCam \
             -sdk iphoneos \
-            -configuration Debug \
+            -configuration Release \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+            build | tee build.log
+          grep -E 'FilmCam.*warning:' build.log | sort -u || true
 
-      - name: Package unsigned IPA
+      # Ad-hoc signature, like Theos's ldid: AppSync accepts it, and xtool or Sideloadly replace it.
+      - name: Check, sign ad hoc and package
         run: |
+          app=build/Build/Products/Release-iphoneos/FilmCam.app
+          lipo -archs "$app/FilmCam" | grep -qw arm64
+          test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = 12.0
+          find "$app/Frameworks" -name '*.dylib' -exec codesign -f -s - {} \; 2>/dev/null || true
+          codesign -f -s - "$app"
+          codesign --verify --deep "$app"
           mkdir Payload
-          cp -R build/Build/Products/Debug-iphoneos/FilmCam.app Payload/
-          zip -r FilmCam-unsigned.ipa Payload
+          cp -R "$app" Payload/
+          zip -qry FilmCam.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FilmCam-unsigned-ipa
-          path: FilmCam-unsigned.ipa
+          name: FilmCam-ipa
+          path: FilmCam.ipa

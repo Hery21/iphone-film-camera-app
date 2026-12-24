@@ -1,6 +1,6 @@
 name: FilmCam
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: io.github.hery21
   deploymentTarget:
     iOS: "12.0"
 packages:
@@ -25,10 +25,11 @@ targets:
       properties:
         CFBundleDisplayName: FilmCam
         UILaunchStoryboardName: LaunchScreen
+        UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: FilmCam needs the camera to take photos.
         NSPhotoLibraryAddUsageDescription: FilmCam saves your photos to the photo library.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.filmcam
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.hery21.filmcam
