@@ -62,3 +62,35 @@ jobs:
         with:
           name: FilmCam-ipa
           path: FilmCam.ipa
+
+  # A small phone, to see the tightest layout. iOS 12 itself has no simulator on these runners.
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+
+      - name: Run UI tests
+        env:
+          TEST_RUNNER_SCREENSHOTS: ${{ github.workspace }}/screenshots
+        run: |
+          set -o pipefail
+          mkdir screenshots
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform == "iOS")][-1].identifier')
+          type=com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
+          udid=$(xcrun simctl create FilmCam "$type" "$runtime")
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild build-for-testing -project FilmCam.xcodeproj -scheme FilmCam -derivedDataPath build \
+            -destination "id=$udid" -quiet
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/FilmCam.app
+          xcrun simctl privacy "$udid" grant camera io.github.hery21.filmcam
+          xcodebuild test-without-building -project FilmCam.xcodeproj -scheme FilmCam -derivedDataPath build \
+            -destination "id=$udid" | tail -80
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots

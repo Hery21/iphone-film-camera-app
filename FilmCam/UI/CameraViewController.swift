@@ -7,7 +7,11 @@ final class CameraViewController: UIViewController {
 
     private static let settingsKey = "settings"
 
+    #if targetEnvironment(simulator)
+    private let camera: CameraService = SimulatedCamera()
+    #else
     private let camera = CameraService()
+    #endif
     private let darkroom = Darkroom()
     private let volumeShutter = VolumeShutter()
 

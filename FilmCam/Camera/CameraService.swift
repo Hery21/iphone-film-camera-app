@@ -37,7 +37,7 @@ struct ManualControls: Equatable {
 }
 
 /// Owns the capture session. All device and session work runs on `sessionQueue`.
-final class CameraService: NSObject {
+class CameraService: NSObject {
 
     weak var delegate: CameraServiceDelegate?
 

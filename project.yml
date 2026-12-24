@@ -33,3 +33,16 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.hery21.filmcam
+    scheme:
+      testTargets: [FilmCamUITests]
+  FilmCamUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: FilmCamUITests
+    dependencies:
+      - target: FilmCam
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.hery21.filmcam.uitests
