@@ -39,40 +39,41 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 - [x] Push to GitHub and get the first CI build green
 - [ ] Install an unsigned build on the 5s (see `SETUP-WITHOUT-MAC.md`). Mac?: yes, device test
 
-**v1 is Phases 0 to 3.** Items marked (coded) exist in the scaffold but compile in CI but have never been run on a phone; tick them only after a device test.
+**v1 is Phases 0 to 3.** A tick means built and tested as far as CI can. What was seen working on the phone is recorded
+in [device-checklist.md](device-checklist.md).
 
 ### Phase 1: Everyday camera (M1)
-- [ ] Live preview, shutter button, save JPEG to Photos (coded)
-- [ ] Camera and photo-library permission flow (coded)
-- [ ] Front/back switch
-- [ ] Tap to focus and expose, with drag to adjust brightness; long-press to lock
-- [ ] Flash off/auto/on (hidden where the camera has none)
-- [ ] Pinch to zoom
-- [ ] Self-timer (3 s / 10 s)
-- [ ] Grid overlay
-- [ ] Aspect ratios: 4:3, 1:1, 16:9
-- [ ] Last-photo thumbnail and simple review
-- [ ] Volume button as shutter, haptic and visual capture feedback
+- [x] Live preview, shutter button, save JPEG to Photos
+- [x] Camera and photo-library permission flow
+- [x] Front/back switch
+- [x] Tap to focus and expose, with drag to adjust brightness; long-press to lock
+- [x] Flash off/auto/on (hidden where the camera has none)
+- [x] Pinch to zoom
+- [x] Self-timer (3 s / 10 s)
+- [x] Grid overlay
+- [x] Aspect ratios: 4:3, 1:1, 16:9
+- [x] Last-photo thumbnail and simple review
+- [x] Volume button as shutter, haptic and visual capture feedback
 - Done when: a photo taken in the app appears in Photos on both phones, and each control above works on both (where the hardware supports it).
 
 ### Phase 2: Film looks (M2)
-- [ ] `FilmLookParams` presets applied to saved photos (coded)
-- [ ] Grain, fade, vignette, warmth, date stamp (coded)
-- [ ] Live filtered preview (video data output + Metal), reduced resolution on the 5s
-- [ ] Look picker with thumbnails and favorites (scaffold only has a cycle button)
-- [ ] 6 to 8 polished looks
-- [ ] Look strength slider
-- [ ] Halation (red glow around highlights), light leaks, dust
-- [ ] Bundled `.cube` LUTs (loader coded, no LUT files yet)
-- [ ] Keep the original so the look can be changed later
+- [x] `FilmLookParams` presets applied to saved photos
+- [x] Grain, fade, vignette, warmth, date stamp
+- [x] Live filtered preview (video data output + Metal), reduced resolution on the 5s
+- [x] Look picker with thumbnails and favorites
+- [x] 8 looks (to be polished on real photos)
+- [x] Look strength slider
+- [x] Halation (red glow around highlights), light leaks, dust
+- [ ] Bundled `.cube` LUTs: skipped for now. The looks are parameters; the loader is there for Phase 5
+- [x] Keep the original so the look can be changed later
 - Done when: saved photo matches the preview look, and the preview holds 20+ fps on the 5s.
 
 ### Phase 3: Pro mode (M3)
-- [ ] "Pro" toggle; controls hidden by default
-- [ ] Shutter, ISO, focus, white balance sliders (coded)
-- [ ] Values clamped to `activeFormat` limits per device (coded)
-- [ ] Auto toggle per control (scaffold only has one global Auto)
-- [ ] Shutter priority and ISO priority: set one, the app adjusts the other (scaffold locks both)
+- [x] "Pro" toggle; controls hidden by default
+- [x] Shutter, ISO, focus, white balance sliders
+- [x] Values clamped to `activeFormat` limits per device
+- [x] Auto button per control
+- [x] Shutter priority and ISO priority: set one, the app adjusts the other
 - Done when: shutter and ISO visibly change the preview on both phones, and in a priority mode the exposure follows changing light.
 
 ### Phase 4: Pro aids (M4)
@@ -123,11 +124,11 @@ Checkboxes are the working to-do list. "Mac?" says whether a step can only be ve
 
 ## 6. Open decisions
 
-1. Final app name and bundle ID (placeholder: `com.example.filmcam`).
+1. Final app name. Bundle ID is `io.github.hery21.filmcam`, like the user's other apps.
 2. Include video in v1? Default: no, photos first.
 3. Publish publicly? Default: no.
 4. Film roll mode: build it, and if so should it be the default mode? Default: optional mode in Phase 5.
-5. Where originals are kept (app storage or Photos), and how to limit the space used. Decide in Phase 2.
+5. Originals: kept in the app, the newest 50 (about 150 MB). Change the limit in `Darkroom` if that is too many or too few.
 
 Current assumptions (revisit if they change):
 - Film first, manual controls second.

@@ -1,33 +1,32 @@
 # FilmCam
 
-Manual-control camera with retro film looks for iPhone. Target devices: **iPhone 5s (iOS 12.5.8)** and **iPhone 13 Pro Max**.
+Manual-control camera with retro film looks for iPhone. Made for the **iPhone 5s (iOS 12.5.8)**; newer iPhones should work too.
 
 Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.0.
 
 ## Docs
 - [docs/PLAN.md](docs/PLAN.md): goals, phases, risks, what you need
 - [docs/TSD.md](docs/TSD.md): technical specification
-- [docs/SETUP-WITHOUT-MAC.md](docs/SETUP-WITHOUT-MAC.md): build and install from Windows/Ubuntu
+- [docs/SETUP-WITHOUT-MAC.md](docs/SETUP-WITHOUT-MAC.md): build and install from Linux
 
-## Layout
+- [docs/device-checklist.md](docs/device-checklist.md): what to try on the phone
+
+## What it does
+- Live film looks with a strength slider: grain, halation, light leaks, dust, date stamp
+- Tap to focus, drag for brightness, hold to lock, pinch to zoom, flash, timer, grid, 4:3 / 1:1 / 16:9, volume buttons
+- Pro: shutter, ISO, focus and white balance, each manual or automatic
+- Keeps the originals, so a photo can be developed again with another look
+
+**Status:** v1 is built and tested in CI. **It has not been run on a phone yet.**
+
+## Install
+
+```bash
+./deploy.sh
 ```
-filmcam-ios/
-├─ project.yml                 XcodeGen spec (generates FilmCam.xcodeproj)
-├─ .github/workflows/build.yml CI: tests + unsigned IPA on a macOS runner
-├─ FilmCam/                    iOS app target
-│  ├─ App/                     AppDelegate, LaunchScreen
-│  ├─ Camera/                  CameraService, DeviceCapabilities, PhotoSaver
-│  ├─ Filters/                 FilmProcessor, LUTLoader
-│  ├─ UI/                      CameraViewController
-│  └─ Resources/LUTs/          .cube LUT files
-└─ Packages/FilmCamCore/       Pure-Swift logic + tests (runs on Windows/Linux)
-```
 
-## Status
-Scaffold only. The app target compiles in CI, but **it has not been run on a phone yet**. The core package is plain Swift and can be tested locally:
+## Test
 
-```powershell
+```bash
 swift test --package-path Packages/FilmCamCore
 ```
-
-Before building, change the bundle ID in `project.yml` (`com.example.filmcam`).

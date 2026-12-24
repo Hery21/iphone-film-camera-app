@@ -1,0 +1,42 @@
+# Device checklist
+
+Walk through this on the iPhone 5s (iOS 12.5.8). ✓ = seen working on the phone. ☐ = built, not yet seen.
+Add a line in the same commit as the feature it covers.
+
+## Install
+- ☐ `./deploy.sh` installs the app and it opens.
+- ☐ iOS asks for the camera once, and for adding to Photos at the first photo. Nothing crashes on "Don't Allow".
+
+## Camera
+- ☐ The preview is upright, not stretched, and moves smoothly with Original.
+- ☐ A photo appears in Photos within a few seconds, and in the thumbnail.
+- ☐ Photos taken in portrait, both landscapes, and with rotation lock on are all upright.
+- ☐ FLIP: the front preview is mirrored like a mirror; the photo is not. FLASH is greyed out.
+- ☐ Tap: the square appears where you tapped, and focus and brightness follow that spot (try all four corners, both
+  cameras, and 1:1).
+- ☐ Drag up and down changes the brightness. Hold locks (AE/AF LOCK) and a tap unlocks.
+- ☐ Pinch zooms up to 5x, and the photo is zoomed too.
+- ☐ FLASH off, auto and on. TIMER 3 and 10 seconds; the shutter cancels a countdown.
+- ☐ 4:3, 1:1 and 16:9: the photo contains exactly what the preview showed. The grid lies on the picture.
+- ☐ Both volume buttons take a photo, no volume display appears, music keeps playing and stays at its volume.
+
+## Film looks
+- ☐ Each look: the photo matches the preview. Grain, dust and halation may be missing in the preview if the phone is
+  too slow for them; note whether that happens and how smooth it is.
+- ☐ The look samples appear. Strength slider works. Holding a look adds and removes its ★.
+- ☐ The date stamp shows today's date, upright, in portrait and landscape photos.
+- ☐ Look, strength, flash, timer, shape and grid are remembered after closing the app.
+
+## Pro
+- ☐ SHUTTER and ISO change the photo. With only one fixed, the brightness stays right when you point from dark to light.
+- ☐ With both fixed, the brightness changes with the light.
+- ☐ FOCUS from near to far, WB from blue to orange. AUTO returns each one. Closing PRO makes all automatic.
+
+## Review
+- ☐ Swipe between photos, choose another look, SAVE COPY: a second photo appears in Photos.
+- ☐ DELETE removes the original from the app, not from Photos.
+
+## Robustness
+- ☐ 20 photos in quick succession: no crash, all saved.
+- ☐ A phone call, the lock button, the home button, and opening Apple's camera in between: the preview comes back.
+- ☐ Ten minutes of use: does the phone get hot, does the preview slow down?

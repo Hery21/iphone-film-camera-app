@@ -1,54 +1,37 @@
-# Developing and Testing Without a Mac
+# Building and installing without a Mac
 
-Goal: write Swift on Windows/Ubuntu, build in the cloud, install on your iPhones.
+The same route as the user's other iOS projects (reader-ipad3, yt-old-idevice): a Linux PC and a USB cable. The one
+difference is that Swift for iOS needs Xcode, so GitHub Actions builds the app instead of Theos.
 
-> Unverified: parts of this flow (especially installing on iOS 12.5.8) have not been tested. Phase 0 exists to find out.
+## Once
 
-## 1. One-time setup
+1. `libimobiledevice` tools (`idevice_id`, `ideviceinfo`), and `ideviceinstaller` for a jailbroken phone.
+2. [xtool](https://github.com/xtool-org/xtool), logged in with an Apple ID. A free one is enough.
+3. GitHub's `gh`, logged in.
 
-1. **Editor:** VS Code with the Swift extension (optional; any editor works).
-2. **Swift toolchain (optional but useful):** install Swift for Windows or Linux from swift.org so you can run the core tests locally.
-   ```powershell
-   swift test --package-path Packages/FilmCamCore
-   ```
-3. **Git and a GitHub account.** Create an empty repository.
-4. **Apple ID:** a free one is enough for installing on your own phones.
-5. **Sideloading tool on Windows:** Sideloadly or AltStore. Check that it lists support for iOS 12.5.x.
+## Every time
 
-## 2. Build in the cloud
+1. Push. The `build` workflow tests and builds `FilmCam-ipa`.
+2. Connect the 5s over USB, unlock it, tap Trust.
+3. Install the newest successful build of the current branch:
 
-```powershell
-git init
-git add .
-git commit -m "Initial FilmCam scaffold"
-git remote add origin <your repo URL>
-git push -u origin main
+```bash
+./deploy.sh
 ```
 
-The workflow in `.github/workflows/build.yml`:
-1. Runs the `FilmCamCore` tests.
-2. Generates the Xcode project with XcodeGen.
-3. Builds for device without code signing.
-4. Uploads `FilmCam-unsigned.ipa` as an artifact.
+4. The first time, on the phone: Settings > General > Device Management > trust the Apple ID.
 
-Download the artifact from the Actions tab on GitHub.
+A free Apple ID's signature lasts **7 days**; run `./deploy.sh` again after that. Settings and originals should stay (not tried yet).
 
-## 3. Install on the iPhone
+If the 5s is jailbroken with AppSync Unified, no Apple ID is needed and nothing expires:
 
-1. Connect the iPhone by USB and trust the computer.
-2. Open Sideloadly, drag in `FilmCam-unsigned.ipa`, enter your Apple ID, click Start.
-3. On the phone: Settings → General → Profiles / Device Management → trust your Apple ID.
-4. Free-ID installs expire after **7 days**. Reinstall to refresh.
+```bash
+./deploy.sh --jailbroken
+```
 
-## 4. Limits of this setup
+> Not tried yet: xtool on iOS 12.5.8. On the iPad 3 (32-bit, iOS 9) it failed; on a 64-bit iPhone it is the route
+> reader-ipad3 uses. On Windows, Sideloadly can install the same `FilmCam.ipa`.
 
-- No debugger, no Instruments, no simulator.
-- Each test cycle is minutes, not seconds. Batch changes.
-- Add on-screen debug labels while developing (e.g., the active ISO/shutter range).
-- If CI fails, read the log from the Actions tab and fix compile errors first.
+## When it goes wrong
 
-## 5. When a Mac arrives
-
-1. Install Xcode (a version that can still target iOS 12.0 and deploy to your 5s).
-2. `brew install xcodegen`, then `xcodegen generate`, then open `FilmCam.xcodeproj`.
-3. Plug in each iPhone and run directly. Use Instruments for performance on the 5s.
+- The app's log: `idevicesyslog -m FilmCam`. Crash reports: `idevicecrashreport -e -k <dir>`, outside this repository.

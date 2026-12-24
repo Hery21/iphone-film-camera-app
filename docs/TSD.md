@@ -1,6 +1,6 @@
 # FilmCam: Technical Specification Document (TSD)
 
-Status: draft v0.1. `FilmCam/` compiles in CI but has not been run on a device. See section 12.
+Status: v1 is built. It has not been run on a phone yet; see section 12.
 
 ## 1. Overview
 
@@ -18,77 +18,54 @@ FilmCam is a native iOS camera app written in Swift 5 with UIKit. It gives manua
 ## 3. Architecture
 
 ```
-┌─────────────────────────── FilmCam (iOS app target) ───────────────────────────┐
-│ UI (UIKit)                                                                      │
-│   CameraViewController ── owns ── CameraService, FilmProcessor, PhotoSaver      │
-│                                                                                 │
-│ Camera (AVFoundation)        Filters (Core Image)         Persistence           │
-│   CameraService                FilmProcessor                PhotoSaver (Photos) │
-│   DeviceCapabilities           LUTLoader                                        │
-└──────────────────────────────────────┬──────────────────────────────────────────┘
-                                       │ depends on
-┌──────────────────────────────────────▼──────────────────────────────────────────┐
-│ FilmCamCore (Swift package, Foundation only, testable on Windows/Linux/macOS)    │
-│   ExposureMath · CubeLUTParser · FilmLookParams (presets)                        │
-└──────────────────────────────────────────────────────────────────────────────────┘
+FilmCam (app)            thin: UIKit screens, AVFoundation, Photos
+  UI/       CameraViewController, PreviewView, LookPicker, ProPanel, ReviewViewController, Theme
+  Camera/   CameraService, DeviceCapabilities, VolumeShutter, SimulatedCamera (simulator only)
+  Photos/   Darkroom
+     │
+FilmCamFilters           Core Image: FilmProcessor, LUTLoader. Tested on macOS.
+     │
+FilmCamCore              Foundation only: all decisions. Tested on Linux and macOS.
 ```
 
 Rules:
-- `FilmCamCore` imports Foundation only. No UIKit, AVFoundation, CoreImage or CoreMedia.
-- Hardware access lives only in `Camera/`. UI never touches `AVCaptureDevice` directly.
-- Anything newer than iOS 12 is guarded with `#available` and surfaced through `DeviceCapabilities`.
+- `FilmCamCore` imports Foundation only (and CoreGraphics on Apple platforms, for `CGRect`).
+- `AVCaptureDevice` is used only in `Camera/`.
+- Anything newer than iOS 12 is guarded with `#available`.
 
 ## 4. Modules
 
-### 4.1 FilmCamCore
-
-| File | Responsibility |
+| Core file | Decides |
 |---|---|
-| `ExposureMath.swift` | Slider (0...1) ↔ shutter seconds and ISO on a log scale; clamping; shutter label ("1/250", "2.0s") |
-| `CubeLUTParser.swift` | Parse Adobe/Resolve `.cube` 3D LUT text into float RGBA data. Rejects 1D LUTs and bad counts. |
-| `FilmLookParams.swift` | Codable look description and built-in presets |
+| `Framing` | Crops for each aspect ratio, letterboxing, tap position to sensor position |
+| `ExposureMath`, `ExposureControl` | Slider scales and labels; brightness drag; shutter and ISO priority |
+| `FilmLookParams`, `ColorMatrix` | The looks, their strength, and their colour work as one matrix |
+| `CameraSettings` | Everything remembered between launches, favourites |
+| `CaptureOrientation` | How the phone is held, from gravity |
+| `PreviewBudget` | When the preview must drop costly effects |
+| `OriginalsStore` | Originals with their edits, and which ones to delete |
+| `CubeLUTParser`, `DateStamp` | `.cube` files; the text of the stamp |
 
-### 4.2 Camera
-
-| File | Responsibility |
+| App file | Does |
 |---|---|
-| `CameraService.swift` | Owns `AVCaptureSession`, input, `AVCapturePhotoOutput`. Serial `sessionQueue`. Manual exposure, focus, white balance. Photo capture. |
-| `DeviceCapabilities.swift` | Snapshot of what the active device supports: ISO and shutter ranges, manual focus, max WB gain, available lenses |
-| `PhotoSaver.swift` | Authorization and saving JPEG data to the photo library |
-
-### 4.3 Filters
-
-| File | Responsibility |
-|---|---|
-| `FilmProcessor.swift` | Applies a `FilmLookParams` to a `CIImage`, and JPEG data → JPEG data |
-| `LUTLoader.swift` | Loads `.cube` from the bundle, caches, returns a configured `CIColorCube` |
-
-### 4.4 UI
-
-| File | Responsibility |
-|---|---|
-| `CameraViewController.swift` | Preview layer, shutter button, mode selector (Auto / Shutter / ISO / Focus / WB), slider, look picker |
-| `AppDelegate.swift` | Creates the window and root controller (no storyboard, no scenes) |
+| `CameraService` | Session, capture, focus, zoom and manual controls, on one serial queue |
+| `Darkroom` | Keeps the original, develops it and saves to Photos, on its own serial queue |
+| `VolumeShutter` | Volume buttons. iOS 12 has no API: it watches the volume and puts it back |
+| `PreviewView` | `MTKView` that draws each frame with the look |
 
 ## 5. Capture pipeline
 
-### 5.1 Stage 1 (M1): preview layer + post-capture look
 ```
-AVCaptureDevice → AVCaptureSession → AVCaptureVideoPreviewLayer (unfiltered preview)
-                                   → AVCapturePhotoOutput (JPEG)
-                                          ↓ Data
-                                   FilmProcessor.processJPEG(look)
-                                          ↓ Data
-                                   PhotoSaver → Photos
+AVCaptureVideoDataOutput (4:2:0, preview-sized with the photo preset)
+   → crop → scale to the screen → FilmProcessor.apply → MTKView
+AVCapturePhotoOutput (JPEG)
+   → OriginalsStore → FilmProcessor.develop (upright, crop, look, metadata) → Photos
 ```
-Chosen for simplicity and the best preview frame rate on the A7.
 
-### 5.2 Stage 2 (M2 live preview, required for v1): video data output + Core Image/Metal
-```
-AVCaptureVideoDataOutput (BGRA, ~720p on 5s)
-   → CVPixelBuffer → CIImage → FilmProcessor.apply → CIContext(MTLDevice) → MTKView
-```
-Aids (histogram, peaking, zebras) read the same buffer. Buffers are throttled: aids may run at lower rate than the preview.
+- One frame is drawn at a time; frames that arrive meanwhile are skipped.
+- Texture (grain, dust, glow) is sized relative to the picture, so preview and photo match.
+- If frames keep taking longer than 1/20 s, the preview leaves out grain, dust and halation until the app restarts.
+  Photos always get everything.
 
 ## 6. Manual controls
 
@@ -101,6 +78,8 @@ Aids (histogram, peaking, zebras) read the same buffer. Buffers are throttled: a
 | Back to auto | `exposureMode = .continuousAutoExposure`, etc. | Check `isExposureModeSupported` first |
 
 All device changes happen inside `lockForConfiguration()` on `sessionQueue`.
+
+With only shutter or only ISO fixed, the other follows `exposureTargetOffset` a few times per second.
 
 Slider mapping uses a log scale for shutter and ISO because their useful range spans several stops.
 
@@ -125,26 +104,25 @@ Detection is by querying the live device and output, never by device model name.
 
 | Field | Range | Effect |
 |---|---|---|
-| `contrast` | 0.5...1.5 | `CIColorControls` |
-| `saturation` | 0...2 | `CIColorControls` |
-| `fade` | 0...1 | Lifts black point (`CIColorMatrix` bias) |
-| `warmth` | -1...1 | Red/blue channel gain |
-| `grain` | 0...1 | `CIRandomGenerator` → mono → soft-light composite |
-| `vignette` | 0...1 | `CIVignette` |
-| `lutName` | optional | `.cube` file in `Resources/LUTs`, via `CIColorCube` |
-| `dateStamp` | bool | Orange timestamp bottom-right |
+| `contrast`, `saturation`, `fade`, `warmth`, `splitTone` | see code | Combined into one `CIColorMatrix` |
+| `halation` | 0...1 | Blurred red copy of the highlights, screened on |
+| `lightLeak` | 0...1 | Orange radial gradient at one edge, screened on |
+| `vignette` | 0...1 | Radial gradient, multiplied |
+| `dust`, `grain` | 0...1 | `CIRandomGenerator`, screened and soft-lit |
+| `lutName` | optional | `.cube` file in `Resources/LUTs` |
+| `dateStamp` | bool | Orange date at the bottom right |
 
-Order of operations: orientation → color controls → warmth → fade → LUT → vignette → grain → date stamp.
+Order: halation → colour matrix → LUT → light leak → vignette → dust → grain → date stamp.
 
-LUT format: `.cube`, `LUT_3D_SIZE` N, N³ lines of `r g b` floats in 0...1, red index varying fastest (matches `CIColorCube`).
+Core Image's working space is set to sRGB, not its linear default: contrast, fade and `.cube` files are meant for
+gamma-encoded values.
 
 ## 9. Concurrency and performance
 
-- `sessionQueue` (serial): all `AVCaptureSession` / device configuration.
-- Processing queue (utility QoS): `FilmProcessor` work. UI updates on main.
-- One shared `CIContext`; never create per frame.
-- 5s budget: preview 720p, aids at ≤15 fps, no allocations in the frame callback, drop frames when busy (`alwaysDiscardsLateVideoFrames = true`).
-- Handle `AVCaptureSession` runtime errors and interruptions (phone call, backgrounding).
+- `filmcam.session` (serial): all session and device work. `filmcam.video`: frames. `filmcam.darkroom` (serial): photos.
+  Main: UI and drawing the preview.
+- One `CIContext` for the preview and one for the darkroom, never one per frame.
+- The session restarts by itself after interruptions; `CameraService` restarts it after a media services reset.
 
 ## 10. Permissions and privacy
 
@@ -153,34 +131,33 @@ LUT format: `.cube`, `LUT_3D_SIZE` N, N³ lines of `r g b` floats in 0...1, red 
 | `NSCameraUsageDescription` | Live preview and capture |
 | `NSPhotoLibraryAddUsageDescription` | Save photos (add-only access) |
 
-No network access, analytics or accounts. Photos never leave the device. Location EXIF is not written.
+No network access, analytics or accounts. Photos never leave the device. No location is written. The camera's own
+metadata (exposure, time, model) is kept in the photo.
 
 ## 11. Build, test, deploy
 
 | Task | How | Where |
 |---|---|---|
-| Unit tests for core logic | `swift test --package-path Packages/FilmCamCore` | Windows, Linux, macOS, CI |
-| Generate Xcode project | `xcodegen generate` from `project.yml` | macOS (CI or local) |
-| Build unsigned `.ipa` | GitHub Actions workflow `.github/workflows/build.yml` | macOS runner |
-| Install on iPhone | Sideloadly / AltStore with a free Apple ID (7-day expiry) | Windows |
-| Debug, profile, simulate | Xcode | Mac, when available |
+| Logic tests | `swift test --package-path Packages/FilmCamCore` | Linux, CI |
+| Film look tests, samples of every look | same command | macOS (CI) |
+| UI tests with a stand-in camera, screenshots | scheme `FilmCam` | CI simulator |
+| Build the `.ipa` (Release, ad-hoc signed) | `.github/workflows/build.yml` | CI |
+| Sign and install | `./deploy.sh` | Linux PC with the phone on USB |
 
-`.xcodeproj` is generated and git-ignored. `project.yml` is the source of truth.
+`.xcodeproj` is generated by XcodeGen from `project.yml` and git-ignored.
 
-## 12. Known gaps and unverified assumptions
+## 12. Unverified
 
-- **Nothing in `FilmCam/` has been run on a device.** It compiles in CI, but camera behavior is untested.
-- Whether current Sideloadly/AltStore can install on iOS 12.5.8 is unverified. Test in Phase 0.
-- The minimum iOS deployment target of the newest Xcode on GitHub's macOS runners should be checked; if iOS 12 is rejected, pin an older Xcode in the workflow.
-- Free-ID sideloading cannot attach a debugger; use on-screen logs or `os_log` until a Mac is available.
-- CI builds only prove it compiles, not that the camera behaves correctly.
-- Layout on a 4-inch screen (5s) and a 6.7-inch screen (13 PM) needs manual checking.
+- **Nothing has been run on a phone.** Work through `device-checklist.md`.
+- Whether xtool can install on iOS 12.5.8.
+- The preview's frame rate on the A7.
+- The simulator runs a much newer iOS than 12.5.8, so UI tests do not prove iOS 12 behaviour.
 
 ## 13. Test plan
 
-| Level | What | Tool |
+| Level | What | Where |
 |---|---|---|
-| Unit | Exposure mapping, label formatting, LUT parsing, preset sanity | XCTest in `FilmCamCore` |
-| Build | Project generates and compiles for device | CI |
-| Manual (device) | Permission flow, preview, each manual control, save to Photos, each look, rotation lock, backgrounding | 5s and 13 PM |
-| Performance | Frame rate and memory with aids and filters on | Instruments (needs Mac) |
+| Unit | Everything in `FilmCamCore` | Linux, CI |
+| Pixels | Each effect, metadata, orientation, crops | CI (macOS) |
+| UI | Shoot, choose a look, review, save; Pro controls | CI (simulator) |
+| Device | `device-checklist.md` | iPhone 5s |
