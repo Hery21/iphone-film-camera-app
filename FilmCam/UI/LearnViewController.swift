@@ -53,16 +53,19 @@ final class ManualNavigationController: UINavigationController {
     @objc private func close() { dismiss(animated: true) }
 }
 
-/// The table of contents: lessons by level, and the field guide.
+/// The table of contents: lessons by level, the field guide, and what each control and film effect does.
 final class LearnViewController: UITableViewController {
 
     private let progress: LearnProgress
     private let darkroom: Darkroom
     private let choose: (ManualChoice) -> Void
-    private let part = UISegmentedControl(items: ["Lessons", "Field guide"])
+    private let part = UISegmentedControl(items: ["Lessons", "Guide", "Effects"])
     private let levels = Lesson.Level.allCases.map { level in Lesson.all.filter { $0.level == level } }
 
-    private var showsLessons: Bool { return part.selectedSegmentIndex == 0 }
+    private let features = [false, true].map { isFilm in Feature.all.filter { $0.isFilmEffect == isFilm } }
+
+    private enum Part: Int { case lessons, guide, effects }
+    private var shown: Part { return Part(rawValue: part.selectedSegmentIndex) ?? .lessons }
 
     init(progress: LearnProgress, darkroom: Darkroom, choose: @escaping (ManualChoice) -> Void) {
         self.progress = progress
@@ -91,16 +94,30 @@ final class LearnViewController: UITableViewController {
         tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false)
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int { return showsLessons ? levels.count : 1 }
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        switch shown {
+        case .lessons: return levels.count
+        case .guide: return 1
+        case .effects: return features.count
+        }
+    }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return showsLessons ? levels[section].count : Situation.all.count
+        switch shown {
+        case .lessons: return levels[section].count
+        case .guide: return Situation.all.count
+        case .effects: return features[section].count
+        }
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        guard showsLessons else { return "I am at …" }
-        let done = levels[section].filter(progress.isFinished).count
-        return "\(section + 1). \(levels[section][0].level.title)   \(done) of \(levels[section].count)"
+        switch shown {
+        case .lessons:
+            let done = levels[section].filter(progress.isFinished).count
+            return "\(section + 1). \(levels[section][0].level.title)   \(done) of \(levels[section].count)"
+        case .guide: return "I am at …"
+        case .effects: return section == 0 ? "What the controls do" : "What is in the films"
+        }
     }
 
     override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
@@ -120,15 +137,20 @@ final class LearnViewController: UITableViewController {
         cell.detailTextLabel?.font = Paper.text(13)
         cell.detailTextLabel?.textColor = Paper.pencil
         cell.detailTextLabel?.numberOfLines = 2
-        if showsLessons {
+        switch shown {
+        case .lessons:
             let lesson = levels[indexPath.section][indexPath.row]
             cell.textLabel?.text = "\(lesson.number)  \(lesson.title)"
             cell.detailTextLabel?.text = lesson.steps.count == 1 ? "1 photo" : "\(lesson.steps.count) photos"
             cell.accessoryType = progress.isFinished(lesson) ? .checkmark : .disclosureIndicator
-        } else {
+        case .guide:
             let situation = Situation.all[indexPath.row]
             cell.textLabel?.text = situation.name
             cell.detailTextLabel?.text = situation.setup.summary
+            cell.accessoryType = .disclosureIndicator
+        case .effects:
+            cell.textLabel?.text = features[indexPath.section][indexPath.row].name
+            cell.detailTextLabel?.text = nil
             cell.accessoryType = .disclosureIndicator
         }
         return cell
@@ -136,10 +158,16 @@ final class LearnViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        let page = showsLessons
-            ? ManualPageViewController(lesson: levels[indexPath.section][indexPath.row], progress: progress,
-                                       darkroom: darkroom, choose: choose)
-            : ManualPageViewController(situation: Situation.all[indexPath.row], choose: choose)
+        let page: UIViewController
+        switch shown {
+        case .lessons:
+            page = ManualPageViewController(lesson: levels[indexPath.section][indexPath.row], progress: progress,
+                                            darkroom: darkroom, choose: choose)
+        case .guide:
+            page = ManualPageViewController(situation: Situation.all[indexPath.row], choose: choose)
+        case .effects:
+            page = ManualPageViewController(feature: features[indexPath.section][indexPath.row])
+        }
         navigationController?.pushViewController(page, animated: true)
     }
 }

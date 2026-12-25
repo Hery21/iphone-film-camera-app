@@ -1,15 +1,16 @@
 import FilmCamCore
 import UIKit
 
-/// One page of the manual: a lesson, with its photos once it is done, or a situation.
+/// One page of the manual: a lesson, with its photos once it is done, a situation, or what a control does.
 final class ManualPageViewController: UIViewController {
 
-    private let choice: ManualChoice
+    /// nil if there is nothing to try.
+    private let choice: ManualChoice?
     private let choose: (ManualChoice) -> Void
     private let column = UIStackView()
     private let button = UIButton(type: .custom)
 
-    private init(_ choice: ManualChoice, title: String, choose: @escaping (ManualChoice) -> Void) {
+    private init(_ choice: ManualChoice?, title: String, choose: @escaping (ManualChoice) -> Void) {
         self.choice = choice
         self.choose = choose
         super.init(nibName: nil, bundle: nil)
@@ -20,8 +21,17 @@ final class ManualPageViewController: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    convenience init(feature: Feature) {
+        self.init(nil, title: feature.name, choose: { _ in })
+        column.addArrangedSubview(DemoView(named: feature.demo))
+        addText(feature.text)
+        addHint()
+        button.isHidden = true
+    }
+
     convenience init(situation: Situation, choose: @escaping (ManualChoice) -> Void) {
         self.init(.situation(situation), title: situation.name, choose: choose)
+        column.addArrangedSubview(DemoView(named: situation.demo))
         addText(situation.setup.summary, size: 19, bold: true, color: Paper.orange)
         addText(situation.tip)
         addText("A starting point: adjust it with the wheel.", size: 14, color: Paper.pencil)
@@ -37,9 +47,7 @@ final class ManualPageViewController: UIViewController {
             addText(lesson.question, bold: true)
             addAnswer(lesson.answer)
         } else {
-            let drawing = UIImageView(image: UIImage(named: "lesson-\(lesson.number)"))
-            drawing.contentMode = .scaleAspectFit
-            column.addArrangedSubview(drawing)
+            column.addArrangedSubview(DemoView(named: lesson.demo))
         }
         addText(lesson.idea)
         addText("Your task", size: 17, bold: true, color: Paper.orange)
@@ -85,7 +93,7 @@ final class ManualPageViewController: UIViewController {
         ])
     }
 
-    @objc private func tried() { choose(choice) }
+    @objc private func tried() { choice.map(choose) }
 
     // MARK: Contents
 
@@ -98,6 +106,11 @@ final class ManualPageViewController: UIViewController {
         label.numberOfLines = 0
         column.addArrangedSubview(label)
         return label
+    }
+
+    private func addHint() {
+        addText("Drag across the picture to look at each step, tap it to pause. The examples are simulated.", size: 13,
+                color: Paper.pencil)
     }
 
     /// Hidden until asked for, so that the learner looks first.
