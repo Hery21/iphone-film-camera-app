@@ -1,0 +1,65 @@
+import Foundation
+
+/// What a control of the camera, or an ingredient of a film, does to the picture.
+public struct Feature {
+    public let name: String
+    /// The animated example, see art/demos.py.
+    public let demo: String
+    public let isFilmEffect: Bool
+    public let text: String
+
+    private init(_ name: String, demo: String, isFilmEffect: Bool = false, _ text: String) {
+        self.name = name
+        self.demo = demo
+        self.isFilmEffect = isFilmEffect
+        self.text = text
+    }
+
+    public static let all = [
+        Feature("Brightness", demo: "brightness",
+                "In AUTO, turn the wheel or drag up and down on the picture. Each step is twice or half the light. "
+                    + "Too bright and the sky turns white for good; too dark and the shadows close."),
+        Feature("Shutter", demo: "shutter",
+                "Dial on S, then the wheel. A short time freezes movement, a long one blurs it. Short times need "
+                    + "much light."),
+        Feature("ISO", demo: "iso",
+                "Dial on ISO, then the wheel. Higher ISO makes dark places bright enough, at the price of grain "
+                    + "and weaker colours."),
+        Feature("Shutter and ISO together", demo: "triangle",
+                "Dial on M. Half the time with twice the ISO is equally bright, but it looks different: grainy and "
+                    + "sharp, or clean and blurred."),
+        Feature("White balance", demo: "balance",
+                "Tap WB on the display, then the wheel. Low numbers cool the picture, high ones warm it. Tap again "
+                    + "for automatic."),
+        Feature("Focus", demo: "focus",
+                "Tap the picture where it should be sharp. Hold to lock. Or tap AF on the display and use the "
+                    + "wheel. The blur is strongest when something is very close."),
+        Feature("Zoom", demo: "zoom",
+                "Pinch the picture. This phone has one lens, so zoom only cuts out the middle and enlarges it. "
+                    + "Walking closer is better."),
+        Feature("Flash", demo: "flash",
+                "The FLASH key: off, automatic, on. It reaches two or three metres; what is behind stays dark."),
+        Feature("Shape", demo: "shape",
+                "The SHAPE key. 4:3 uses the whole sensor, 1:1 suits calm, centred pictures, 16:9 looks like a film."),
+        Feature("Grid and level", demo: "level",
+                "The GRID key. Put things on the lines. The line in the middle follows the horizon and lights up "
+                    + "when the phone is straight."),
+        Feature("Film", demo: "film",
+                "The canister at the lower right. Each film has its own colours, contrast and grain. You can still "
+                    + "change it later in the review."),
+        Feature("Film strength", demo: "strength",
+                "The slider below the canisters, from no effect to the full film."),
+        Feature("Grain", demo: "grain", isFilmEffect: true,
+                "Fine texture, as in real film. Strongest in Mono 400 and Disposable 98."),
+        Feature("Glow", demo: "glow", isFilmEffect: true,
+                "A red halo around bright lights, called halation. Strongest in Night Tungsten; also in Cine 500T."),
+        Feature("Light leak", demo: "leak", isFilmEffect: true,
+                "Orange light at one edge, as if the camera's back did not close well. In Sun Leak."),
+        Feature("Dark corners", demo: "vignette", isFilmEffect: true,
+                "Simple lenses are darker at the edges. It leads the eye to the middle. Strongest in Disposable 98."),
+        Feature("Dust", demo: "dust", isFilmEffect: true,
+                "White specks and hairs, as on an old scan. In Faded 70s and Sun Leak."),
+        Feature("Fade", demo: "fade", isFilmEffect: true,
+                "Black turns dark grey, like a print that hung in the sun. Strongest in Faded 70s.")
+    ]
+}

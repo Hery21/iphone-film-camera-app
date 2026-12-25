@@ -72,6 +72,12 @@ public struct Lesson {
     public let steps: [Step]
     public let question: String
     public let answer: String
+
+    /// The animated example, see art/demos.py.
+    public var demo: String {
+        return ["closer", "focus", "level", "brightness", "light", "shutter", "shutter", "shake", "panning", "iso",
+                "triangle", "meter", "snow", "balance", "film", "mono", "hours", "layers", "story", "roll"][number - 1]
+    }
 }
 
 /// Which lessons are done, and how far the current one is.

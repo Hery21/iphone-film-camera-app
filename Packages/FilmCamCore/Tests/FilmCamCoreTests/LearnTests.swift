@@ -65,6 +65,25 @@ final class LearnTests: XCTestCase {
         }
     }
 
+    /// The animations are images of the app, rendered by art/demos.py.
+    func testEveryPageHasItsAnimation() {
+        let resources = URL(fileURLWithPath: #file).deletingLastPathComponent()
+            .appendingPathComponent("../../../../Resources").standardized
+        let demos = Lesson.all.map { $0.demo } + Situation.all.map { $0.demo } + Feature.all.map { $0.demo }
+        for demo in demos {
+            let file = resources.appendingPathComponent("demo-\(demo).jpg")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), demo)
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: resources.path)) ?? []
+        XCTAssertEqual(files.filter { $0.hasPrefix("demo-") }.count, Set(demos).count, "no unused ones")
+    }
+
+    func testFeaturesAreDescribed() {
+        XCTAssertEqual(Set(Feature.all.map { $0.name }).count, Feature.all.count)
+        for feature in Feature.all { XCTAssertFalse(feature.text.isEmpty, feature.name) }
+        XCTAssertEqual(Set(Feature.all.map { $0.isFilmEffect }), [true, false])
+    }
+
     // MARK: Lessons
 
     func testEveryLessonCanBeFinished() {
