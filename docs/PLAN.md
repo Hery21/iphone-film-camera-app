@@ -91,6 +91,9 @@ in [device-checklist.md](device-checklist.md).
 - [ ] RAW/ProRAW, HEIC (13 Pro Max only; its cameras are 12MP)
 - [ ] Video: 1080p60 on 5s; 4K and ProRes on 13 Pro Max
 
+### Learning mode
+- [ ] A photography course and a field guide in the app: see [LEARN.md](LEARN.md)
+
 ### Phase 6: Quality (M6)
 - [ ] Multi-frame low-light merge (own implementation; Apple's Night mode is not available to apps)
 - [ ] Performance pass on the A7
