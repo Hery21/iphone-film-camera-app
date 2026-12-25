@@ -107,7 +107,7 @@ final class CameraFlowTests: XCTestCase {
     func testFieldGuideSetsUpTheCamera() throws {
         XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
         app.buttons["LEARN"].tap()
-        app.buttons["Field guide"].tap()
+        app.buttons["Guide"].tap()
         let situation = app.staticTexts["Concert"]
         XCTAssertTrue(situation.waitForExistence(timeout: 5))
         try screenshot("91-guide")
@@ -116,6 +116,26 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Mode dial"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
         XCTAssertEqual(app.buttons["Change film"].value as? String, "Cine 500T")
+    }
+
+    func testEffectsAreAnimated() throws {
+        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
+        app.buttons["LEARN"].tap()
+        app.buttons["Effects"].tap()
+        let shutter = app.staticTexts["Shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        try screenshot("92-effects")
+        shutter.tap()
+        let demo = app.descendants(matching: .any)["Animated example"].firstMatch
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+        let first = demo.value as? String
+        expectation(for: NSPredicate(format: "value != %@", first ?? ""), evaluatedWith: demo)
+        waitForExpectations(timeout: 10)
+
+        demo.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: demo.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)))
+        XCTAssertEqual(demo.value as? String, "12 of 12")
+        try screenshot("93-effect")
     }
 
     func testDialWheelAndKeys() throws {
