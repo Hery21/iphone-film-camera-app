@@ -40,6 +40,7 @@ Add a line in the same commit as the feature it covers.
 ## Learn
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.
 - ☐ "Try it" sets the camera and shows the task at the foot of the picture. Do lessons 1, 4, 6 and 8 once.
+- ☐ The animated examples run smoothly; dragging across one shows each step, and up and down still scrolls the page.
 - ☐ A photo that does not do the task says "Not yet"; one that does goes on. Are the checks fair, or too strict?
 - ☐ After the last photo the photos appear side by side with the question. "Show the answer" works.
 - ☐ A half-done lesson and the ticks are still there after closing the app. END stops a lesson.

@@ -88,7 +88,8 @@ Starting points, to adjust by eye. "Set up camera" applies dial, value, brightne
 
 ## In the app
 
-- A seventh key, **LEARN**, opens a screen with two parts: Lessons (five levels, ticks) and Field guide (situations).
+- A seventh key, **LEARN**, opens a screen with three parts: Lessons (five levels, ticks), Guide
+  (situations) and Effects (what each control and film effect does), all with animated examples.
 - A lesson has: one paragraph, one drawing, "Try it". That returns to the camera, set up for the task, with the task in
   one line over the picture and a count such as 1/3.
 - After the last photo: the photos side by side, one question to look at ("Which one shows the movement?"), the answer.
@@ -103,7 +104,7 @@ Each step is usable by itself. Test-first; lessons, checks and situations are pl
 - [x] **L2 Lessons:** texts of level 1 and 2, task line over the picture, ticks remembered.
 - [x] **L3 Checks:** keep shutter, ISO, brightness, white balance and tap position with each photo; verify tasks.
 - [x] **L4 Compare:** photos of a lesson side by side.
-- [x] **L5 Levels 3 to 5** and the drawings.
+- [x] **L5 Levels 3 to 5** and the animated examples.
 
 Not planned: automatic scoring of composition or beauty. The app would often be wrong about it.
 

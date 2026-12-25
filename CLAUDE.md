@@ -16,6 +16,7 @@ Image. No store, no dependencies.
 - `THEOS=~/theos-swift ./build-ipa.sh`: builds `build/FilmCam.ipa` on Linux and checks it can start on iOS 12.
   `tools/install-theos.sh` installs that Theos.
 - `node art/render.js`: draws the camera body and icon (`art/camera.html`) into `Resources`.
+- `python3 art/demos.py [name ...]`: renders the animated examples of the manual (needs numpy, scipy, Pillow).
 - `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and the UI, and has
   `look-samples` and `screenshots` to look at; Mac runners can take long to start.
 - `./deploy.sh`: signs the newest build with xtool and installs it on the USB-connected 5s, which is not jailbroken.

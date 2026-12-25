@@ -19,6 +19,7 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 - Looks and works like a camera: mode dial, control wheel, status display, film canisters
 - Shutter, ISO, focus and white balance, each manual or automatic; grid with a level
 - A photography course of 20 lessons with tasks on the camera, and a field guide that sets it up for 14 situations
+- Animated examples of what every control and film effect does
 - Keeps the originals, so a photo can be developed again with another look
 
 **Status:** v1 is built and tested in CI. **It has not been run on a phone yet.**
@@ -34,3 +35,7 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 ```bash
 swift test --package-path Packages/FilmCamCore
 ```
+
+## Credits
+
+Photos in the animated examples: see [art/photos/CREDITS.md](art/photos/CREDITS.md).
