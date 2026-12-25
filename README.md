@@ -18,6 +18,7 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 - Tap to focus, drag for brightness, hold to lock, pinch to zoom, flash, timer, grid, 4:3 / 1:1 / 16:9, volume buttons
 - Looks and works like a camera: mode dial, control wheel, status display, film canisters
 - Shutter, ISO, focus and white balance, each manual or automatic; grid with a level
+- A photography course of 20 lessons with tasks on the camera, and a field guide that sets it up for 14 situations
 - Keeps the originals, so a photo can be developed again with another look
 
 **Status:** v1 is built and tested in CI. **It has not been run on a phone yet.**

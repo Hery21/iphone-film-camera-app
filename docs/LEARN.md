@@ -1,6 +1,7 @@
 # Learn: a photography course inside FilmCam
 
-Status: plan, nothing built yet.
+Status: built. Not yet seen on the phone. The texts and checks are in `Lessons.swift` and `Situation.swift`; where this
+plan and the code differ, the code is right.
 
 **Idea:** learn by taking photos, not by reading. Each lesson is one short idea, one task on the camera, and a check. A
 field guide answers "I'm at a concert, what do I set?" and sets the camera with one tap.
@@ -52,7 +53,7 @@ rest the learner judges by comparing the photos.
 | # | Lesson | Task | Check |
 |---|---|---|---|
 | 14 | White balance | One scene at 3000 K, 5500 K and 8000 K | 3 values |
-| 15 | Choosing a film | One photo developed with three films in the review | 3 films on one photo |
+| 15 | Choosing a film | One scene with three films | 3 different films |
 | 16 | Black and white | Mono 400: look for shape and contrast, not colour | Mono 400 used |
 | 17 | Golden and blue hour | The same place before and after sunset | 2 photos at least 20 minutes apart |
 
@@ -98,11 +99,11 @@ Starting points, to adjust by eye. "Set up camera" applies dial, value, brightne
 
 Each step is usable by itself. Test-first; lessons, checks and situations are plain data and logic in `FilmCamCore`.
 
-- [ ] **L1 Field guide:** the situations, "Set up camera", the LEARN key. Smallest useful part.
-- [ ] **L2 Lessons:** texts of level 1 and 2, task line over the picture, ticks remembered.
-- [ ] **L3 Checks:** keep shutter, ISO, brightness, white balance and tap position with each photo; verify tasks.
-- [ ] **L4 Compare:** photos of a lesson side by side.
-- [ ] **L5 Levels 3 to 5** and the drawings.
+- [x] **L1 Field guide:** the situations, "Set up camera", the LEARN key. Smallest useful part.
+- [x] **L2 Lessons:** texts of level 1 and 2, task line over the picture, ticks remembered.
+- [x] **L3 Checks:** keep shutter, ISO, brightness, white balance and tap position with each photo; verify tasks.
+- [x] **L4 Compare:** photos of a lesson side by side.
+- [x] **L5 Levels 3 to 5** and the drawings.
 
 Not planned: automatic scoring of composition or beauty. The app would often be wrong about it.
 
