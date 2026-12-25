@@ -13,6 +13,10 @@ public struct FilmLookParams: Codable, Equatable {
     public var warmth: Double
     /// 0...1, blue shadows and golden highlights.
     public var splitTone: Double
+    /// -1 (green) ... 1 (magenta).
+    public var tint: Double
+    /// 0...1, green shadows and magenta highlights.
+    public var greenShadows: Double
     /// 0...1
     public var grain: Double
     /// 0...1
@@ -33,6 +37,8 @@ public struct FilmLookParams: Codable, Equatable {
                 fade: Double = 0,
                 warmth: Double = 0,
                 splitTone: Double = 0,
+                tint: Double = 0,
+                greenShadows: Double = 0,
                 grain: Double = 0,
                 vignette: Double = 0,
                 halation: Double = 0,
@@ -46,6 +52,8 @@ public struct FilmLookParams: Codable, Equatable {
         self.fade = fade
         self.warmth = warmth
         self.splitTone = splitTone
+        self.tint = tint
+        self.greenShadows = greenShadows
         self.grain = grain
         self.vignette = vignette
         self.halation = halation
@@ -63,7 +71,8 @@ public struct FilmLookParams: Codable, Equatable {
         var look = self
         look.contrast = 1 + (contrast - 1) * strength
         look.saturation = 1 + (saturation - 1) * strength
-        for path in [\FilmLookParams.fade, \.warmth, \.splitTone, \.grain, \.vignette, \.halation, \.lightLeak, \.dust] {
+        for path in [\FilmLookParams.fade, \.warmth, \.splitTone, \.tint, \.greenShadows, \.grain, \.vignette, \.halation,
+                     \.lightLeak, \.dust] {
             look[keyPath: path] *= strength
         }
         return look
@@ -87,7 +96,25 @@ public struct FilmLookParams: Codable, Equatable {
                        grain: 0.4, vignette: 0.15, halation: 0.3, lightLeak: 0.8, dust: 0.3),
         FilmLookParams(name: "Vivid Slide", contrast: 1.25, saturation: 1.3, warmth: 0.1, splitTone: 0.1,
                        grain: 0.1, vignette: 0.15),
-        FilmLookParams(name: "Mono 400", contrast: 1.25, saturation: 0, fade: 0.1, grain: 0.6, vignette: 0.3)
+        FilmLookParams(name: "Mono 400", contrast: 1.25, saturation: 0, fade: 0.1, grain: 0.6, vignette: 0.3),
+
+        // Set by eye after the general character of well-known films, not measured from them.
+        FilmLookParams(name: "Classic Neg", contrast: 1.2, saturation: 0.8, splitTone: 0.35, greenShadows: 0.45,
+                       grain: 0.3, vignette: 0.1),
+        FilmLookParams(name: "Nostalgic Neg", contrast: 0.98, saturation: 1.05, fade: 0.2, warmth: 0.5, splitTone: 0.3,
+                       tint: 0.15, grain: 0.2),
+        FilmLookParams(name: "Green 200", contrast: 1.08, saturation: 1.1, fade: 0.1, warmth: 0.1, tint: -0.35,
+                       greenShadows: 0.3, grain: 0.4, vignette: 0.1),
+        FilmLookParams(name: "Classic Chrome", contrast: 1.15, saturation: 0.65, warmth: 0.1, splitTone: 0.1,
+                       tint: -0.1, grain: 0.15),
+        FilmLookParams(name: "Vivid 100F", contrast: 1.18, saturation: 1.4, warmth: -0.1, tint: 0.25, grain: 0.05),
+        FilmLookParams(name: "Bleach Bypass", contrast: 1.4, saturation: 0.35, warmth: -0.1, grain: 0.45,
+                       vignette: 0.2),
+        FilmLookParams(name: "Pro Neg", contrast: 0.92, saturation: 0.85, fade: 0.1, tint: 0.05, grain: 0.1),
+        FilmLookParams(name: "Gold 200", contrast: 1.08, saturation: 1.15, fade: 0.15, warmth: 0.85, splitTone: 0.1,
+                       grain: 0.35, vignette: 0.15, halation: 0.15),
+        FilmLookParams(name: "Cine 500T", contrast: 0.95, saturation: 0.9, fade: 0.3, warmth: -0.5, splitTone: 0.4,
+                       greenShadows: 0.35, grain: 0.35, halation: 0.3)
     ]
 
     /// The preset with that name, or Original.

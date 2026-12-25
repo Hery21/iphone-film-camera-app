@@ -61,7 +61,7 @@ in [device-checklist.md](device-checklist.md).
 - [x] Grain, fade, vignette, warmth, date stamp
 - [x] Live filtered preview (video data output + Metal), reduced resolution on the 5s
 - [x] Look picker with favorites
-- [x] 8 looks (to be polished on real photos)
+- [x] 17 looks (to be polished on real photos)
 - [x] Look strength slider
 - [x] Halation (red glow around highlights), light leaks, dust
 - [ ] Bundled `.cube` LUTs: skipped for now. The looks are parameters; the loader is there for Phase 5

@@ -108,7 +108,7 @@ Detection is by querying the live device and output, never by device model name.
 
 | Field | Range | Effect |
 |---|---|---|
-| `contrast`, `saturation`, `fade`, `warmth`, `splitTone` | see code | Combined into one `CIColorMatrix` |
+| `contrast`, `saturation`, `fade`, `warmth`, `splitTone`, `tint`, `greenShadows` | see code | Combined into one `CIColorMatrix` |
 | `halation` | 0...1 | Blurred red copy of the highlights, screened on |
 | `lightLeak` | 0...1 | Orange radial gradient at one edge, screened on |
 | `vignette` | 0...1 | Radial gradient, multiplied |

@@ -46,8 +46,8 @@ public extension FilmLookParams {
         let lift = 0.15 * fade
         return ColorMatrix(contrast: [contrast, contrast, contrast])
             .then(ColorMatrix(saturation: saturation))
-            .then(ColorMatrix(gain: [1 + 0.1 * warmth, 1, 1 - 0.1 * warmth], bias: [0, 0, 0]))
-            .then(ColorMatrix(contrast: [1 + 0.25 * splitTone, 1, 1 - 0.25 * splitTone]))
+            .then(ColorMatrix(gain: [1 + 0.1 * warmth, 1 - 0.1 * tint, 1 - 0.1 * warmth], bias: [0, 0, 0]))
+            .then(ColorMatrix(contrast: [1 + 0.25 * splitTone, 1 - 0.25 * greenShadows, 1 - 0.25 * splitTone]))
             .then(ColorMatrix(gain: [1 - lift, 1 - lift, 1 - lift], bias: [lift, lift, lift]))
     }
 }

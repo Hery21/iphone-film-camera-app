@@ -43,6 +43,22 @@ final class ColorMatrixTests: XCTestCase {
         XCTAssertGreaterThan(highlight[0], highlight[2])
     }
 
+    func testTintGoesFromGreenToMagenta() {
+        XCTAssertGreaterThan(FilmLookParams(name: "", tint: 1).colorMatrix.apply([0.5, 0.5, 0.5])[0],
+                             FilmLookParams(name: "", tint: 1).colorMatrix.apply([0.5, 0.5, 0.5])[1])
+        let green = FilmLookParams(name: "", tint: -1).colorMatrix.apply([0.5, 0.5, 0.5])
+        XCTAssertGreaterThan(green[1], green[0])
+        XCTAssertEqual(green[0], green[2], accuracy: 1e-9)
+    }
+
+    func testGreenShadowsLeaveMiddleGreyAlone() {
+        let m = FilmLookParams(name: "", greenShadows: 1).colorMatrix
+        assertEqual(m.apply([0.5, 0.5, 0.5]), [0.5, 0.5, 0.5])
+        let shadow = m.apply([0.2, 0.2, 0.2]), highlight = m.apply([0.8, 0.8, 0.8])
+        XCTAssertGreaterThan(shadow[1], shadow[0])
+        XCTAssertLessThan(highlight[1], highlight[0])
+    }
+
     func testThenAppliesInOrder() {
         let double = ColorMatrix(rows: [[2, 0, 0], [0, 2, 0], [0, 0, 2]], bias: [0, 0, 0])
         let shift = ColorMatrix(rows: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], bias: [0.1, 0, 0])
