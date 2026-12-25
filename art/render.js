@@ -1,4 +1,4 @@
-// Renders camera.html into the app's images: node art/render.js (needs Playwright and network access for the font).
+// Renders camera.html and lessons.html into the app's images: node art/render.js (needs Playwright and network access for the font).
 const { chromium } = require('playwright');
 const path = require('path');
 const out = name => path.join(__dirname, '..', 'Resources', name);
@@ -14,6 +14,10 @@ const out = name => path.join(__dirname, '..', 'Resources', name);
         await shoot('#' + id, id + '@2x.png');
     for (const can of await page.locator('.can').all())
         await can.screenshot({ path: out(await can.getAttribute('data-name') + '@2x.png'), omitBackground: true });
+    await page.goto('file://' + path.join(__dirname, 'lessons.html'));
+    for (const drawing of await page.locator('body > svg').all())
+        await drawing.screenshot({ path: out(await drawing.getAttribute('id') + '@2x.png'), omitBackground: true });
+    await page.goto('file://' + path.join(__dirname, 'camera.html'));
     const icon = (await page.locator('#icon').screenshot()).toString('base64');
     for (const [name, size] of [['Icon-60@2x', 120], ['Icon-60@3x', 180], ['Icon-40@2x', 80], ['Icon-29@2x', 58]]) {
         const small = await browser.newPage({ viewport: { width: size, height: size } });
