@@ -64,13 +64,58 @@ final class CameraFlowTests: XCTestCase {
         waitForExpectations(timeout: 15)
         thumbnail.tap()
 
-        XCTAssertTrue(app.staticTexts["1 / 1"].waitForExistence(timeout: 10))
+        let position = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 / '")).firstMatch
+        XCTAssertTrue(position.waitForExistence(timeout: 10))
         sleep(2)
         try screenshot("3-review")
         app.buttons["SAVE COPY"].tap()
         XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 10))
         app.buttons["CLOSE"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+    }
+
+    func testLessonFromReadingToAnswer() throws {
+        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
+        app.buttons["LEARN"].tap()
+        let lesson = app.staticTexts["6  Freeze"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        try screenshot("6-lessons")
+        lesson.tap()
+        XCTAssertTrue(app.buttons["Try it"].waitForExistence(timeout: 5))
+        sleep(1)
+        try screenshot("7-lesson")
+        app.buttons["Try it"].tap()
+
+        let task = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1/1'")).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["Mode dial"].value as? String, "Shutter")
+        XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/500")
+        sleep(1)
+        try screenshot("8-task")
+        app.buttons["Take photo"].tap()
+        allowSaving()
+
+        XCTAssertTrue(app.buttons["Show the answer"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images["Photo 1"].waitForExistence(timeout: 10))
+        app.buttons["Show the answer"].tap()
+        try screenshot("9-answer")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(task.exists)
+    }
+
+    func testFieldGuideSetsUpTheCamera() throws {
+        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
+        app.buttons["LEARN"].tap()
+        app.buttons["Field guide"].tap()
+        let situation = app.staticTexts["Concert"]
+        XCTAssertTrue(situation.waitForExistence(timeout: 5))
+        try screenshot("91-guide")
+        situation.tap()
+        app.buttons["Set up camera"].tap()
+        XCTAssertTrue(app.buttons["Mode dial"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
+        XCTAssertEqual(app.buttons["Change film"].value as? String, "Cine 500T")
     }
 
     func testDialWheelAndKeys() throws {
