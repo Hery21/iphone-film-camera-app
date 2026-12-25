@@ -6,6 +6,7 @@ import UIKit
 final class CameraViewController: UIViewController {
 
     private static let settingsKey = "settings"
+    private static let learningKey = "learning"
 
     #if targetEnvironment(simulator)
     private let camera: CameraService = SimulatedCamera()
@@ -18,6 +19,12 @@ final class CameraViewController: UIViewController {
     private var settings = CameraSettings(data: UserDefaults.standard.data(forKey: settingsKey)) {
         didSet { UserDefaults.standard.set(settings.data, forKey: CameraViewController.settingsKey) }
     }
+    private var learning = LearnProgress(data: UserDefaults.standard.data(forKey: learningKey)) {
+        didSet {
+            UserDefaults.standard.set(learning.data, forKey: CameraViewController.learningKey)
+            showTask()
+        }
+    }
     /// nil until the camera is set up.
     private var capabilities: DeviceCapabilities?
     private var position = AVCaptureDevice.Position.back
@@ -26,6 +33,9 @@ final class CameraViewController: UIViewController {
     private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
     private var meterError: Float = 0
     private var biasAtPanStart: Float = 0
+    /// Where the user last tapped in the picture, for the lessons.
+    private var lastFocus: CGPoint?
+    private var tilt: Double?
     private var countdown: Timer?
     private var isCapturing = false
     private var isLocked = false {
@@ -51,6 +61,10 @@ final class CameraViewController: UIViewController {
     private lazy var gridKey = Theme.button("GRID", size: 9, target: self, action: #selector(gridTapped))
     private lazy var flipKey = Theme.button("FLIP", size: 9, target: self, action: #selector(flipTapped))
     private lazy var fullKey = Theme.button("FULL", size: 9, target: self, action: #selector(fullTapped))
+    private lazy var learnKey = Theme.button("LEARN", size: 9, target: self, action: #selector(learnTapped))
+    /// The task of the current lesson, at the foot of the picture. A tap opens the lesson.
+    private lazy var taskButton = Theme.button("", size: 13, target: self, action: #selector(taskTapped))
+    private lazy var stopLessonButton = Theme.button("END", size: 11, target: self, action: #selector(stopLesson))
     private lazy var bodyButton = Theme.button("BODY", size: 13, target: self, action: #selector(fullTapped))
     private lazy var filmButton = Theme.button("", target: self, action: #selector(filmTapped))
     private lazy var thumbnail = Theme.button("", target: self, action: #selector(thumbnailTapped))
@@ -84,9 +98,9 @@ final class CameraViewController: UIViewController {
             guard let self = self, let limits = self.capabilities?.exposure else { return }
             self.change { $0.turnWheel(by: amount, metered: self.metered, limits: limits) }
         }
-        lookPicker.show(settings: settings)
-        lookPicker.select(settings.look.name, strength: settings.lookStrength)
+        showLooks()
         showSettings()
+        showTask()
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification,
@@ -244,6 +258,66 @@ final class CameraViewController: UIViewController {
         present(review, animated: true)
     }
 
+    // MARK: Learning
+
+    @objc private func learnTapped() {
+        show(LearnViewController(progress: learning, darkroom: darkroom, choose: { [weak self] in self?.follow($0) }))
+    }
+
+    @objc private func taskTapped() {
+        if let lesson = learning.current { show(page(for: lesson)) }
+    }
+
+    @objc private func stopLesson() { learning.stop() }
+
+    private func page(for lesson: Lesson) -> UIViewController {
+        return ManualPageViewController(lesson: lesson, progress: learning, darkroom: darkroom,
+                                        choose: { [weak self] in self?.follow($0) })
+    }
+
+    private func show(_ page: UIViewController) {
+        present(ManualNavigationController(rootViewController: page), animated: true)
+    }
+
+    /// Back from the manual with something to try.
+    private func follow(_ choice: ManualChoice) {
+        dismiss(animated: true)
+        let setup: CameraSetup
+        switch choice {
+        case .lesson(let lesson):
+            learning.start(lesson)
+            setup = lesson.setup
+        case .situation(let situation):
+            learning.stop()
+            setup = situation.setup
+        }
+        settings.setUp(setup)
+        showLooks()
+        showSettings()
+        change { $0.setUp(setup, metered: metered) }
+    }
+
+    /// Checks a new photo against the task of the current lesson.
+    private func check(_ shot: Shot) {
+        let lesson = learning.current
+        switch learning.add(shot) {
+        case .noLesson, .accepted: break
+        case .notYet:
+            // The task line still shows what to do.
+            status.text = "Not yet: look at the task below"
+            taskButton.alpha = 0.2
+            UIView.animate(withDuration: 0.5) { self.taskButton.alpha = 1 }
+        case .finished:
+            if let lesson = lesson, presentedViewController == nil { show(page(for: lesson)) }
+        }
+    }
+
+    private func showTask() {
+        taskButton.setTitle(learning.task, for: .normal)
+        taskButton.isHidden = learning.task == nil
+        stopLessonButton.isHidden = learning.task == nil
+    }
+
     // MARK: Gestures
 
     private func addGestures() {
@@ -262,6 +336,7 @@ final class CameraViewController: UIViewController {
     private func focus(_ gesture: UIGestureRecognizer, lock: Bool) {
         let point = gesture.location(in: preview)
         guard capabilities != nil, let position = preview.positionInPicture(point) else { return }
+        lastFocus = position
         camera.focus(at: preview.sensorPoint(position, mirrored: self.position == .front), lock: lock)
         change { $0.bias = 0 }
         isLocked = lock
@@ -294,6 +369,11 @@ final class CameraViewController: UIViewController {
     // MARK: Display
 
     private func showRestingStatus() { status.text = isLocked ? "AE/AF LOCK" : nil }
+
+    private func showLooks() {
+        lookPicker.show(settings: settings)
+        lookPicker.select(settings.look.name, strength: settings.lookStrength)
+    }
 
     private func showSettings() {
         flashKey.isSelected = settings.flash != .off
@@ -332,11 +412,12 @@ final class CameraViewController: UIViewController {
         dial.addTarget(self, action: #selector(dialTapped), for: .touchUpInside)
         body.add(dial, x: 10, y: 10, width: 76, height: 76)
         body.add(display, x: 98, y: 9, width: 212, height: 48)
-        for (index, key) in [flashKey, timerKey, shapeKey, gridKey, flipKey, fullKey].enumerated() {
+        for (index, key) in [flashKey, timerKey, shapeKey, gridKey, flipKey, fullKey,
+                                      learnKey].enumerated() {
             // The lettering stands below the drawn button; both can be touched.
             key.contentVerticalAlignment = .bottom
             key.contentEdgeInsets.bottom = 2
-            body.add(key, x: 94 + 36.7 * CGFloat(index), y: 58, width: 36.7, height: 36)
+            body.add(key, x: 94 + 31.6 * CGFloat(index), y: 58, width: 31.6, height: 36)
         }
         body.add(wheel, x: 17, y: 468, width: 286, height: 18)
 
@@ -371,6 +452,14 @@ final class CameraViewController: UIViewController {
         preview.addSubview(reticle)
         body.add(status, x: 40, y: 112, width: 240, height: 60)
         body.add(countdownLabel, x: 40, y: 200, width: 240, height: 160)
+        taskButton.titleLabel?.numberOfLines = 2
+        taskButton.contentHorizontalAlignment = .left
+        taskButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 48)
+        taskButton.backgroundColor = UIColor(white: 0, alpha: 0.7)
+        body.add(taskButton, x: 22, y: 415, width: 276, height: 42)
+        stopLessonButton.setTitleColor(Theme.accent, for: .normal)
+        stopLessonButton.accessibilityLabel = "End lesson"
+        body.add(stopLessonButton, x: 254, y: 415, width: 44, height: 42)
         lookPicker.isHidden = true
         body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
     }
@@ -396,6 +485,7 @@ extension CameraViewController: CameraServiceDelegate {
     }
 
     func cameraService(_ service: CameraService, didFeelGravityX x: Double, y: Double) {
+        tilt = CaptureOrientation.tilt(x: x, y: y)
         preview.showGravity(x: x, y: y)
     }
 
@@ -410,9 +500,16 @@ extension CameraViewController: CameraServiceDelegate {
         isCapturing = false
         let edit = PhotoEdit(lookName: settings.look.name, strength: settings.lookStrength, aspect: settings.aspect,
                              date: Date())
-        darkroom.add(photo, edit: edit) { [weak self] error in
+        let exposure = Exposure(seconds: controls.manual.shutter ?? metered.seconds,
+                                iso: controls.manual.iso ?? metered.iso)
+        let (controls, meterError, focus, tilt) = (self.controls, self.meterError, lastFocus, self.tilt)
+        darkroom.add(photo, edit: edit) { [weak self] kept, error in
             self?.updateThumbnail()
             self?.status.text = error.map { "Not saved to Photos: \($0.localizedDescription)" }
+            guard let kept = kept else { return }
+            self?.check(Shot(photoID: kept.id, date: edit.date, mode: controls.mode, exposure: exposure,
+                             bias: controls.bias, kelvin: controls.manual.kelvin, meterError: meterError, focus: focus,
+                             tilt: tilt, showsGrid: self?.settings.showsGrid ?? false, lookName: edit.lookName))
         }
     }
 

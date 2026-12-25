@@ -19,11 +19,13 @@ final class Darkroom {
             .appendingPathComponent("Originals"),
         limit: 50)
 
-    /// Keeps the original of a new photo and saves the developed one to Photos.
-    func add(_ original: Data, edit: PhotoEdit, completion: @escaping (Error?) -> Void) {
-        run(completion) {
+    /// Keeps the original of a new photo and saves the developed one to Photos. The photo is there even if saving
+    /// failed.
+    func add(_ original: Data, edit: PhotoEdit, completion: @escaping (StoredPhoto?, Error?) -> Void) {
+        var kept: StoredPhoto?
+        run({ completion(kept, $0) }) {
             // Kept first, so nothing is lost if developing or saving fails.
-            try self.store.add(original, edit: edit)
+            kept = try self.store.add(original, edit: edit)
             try self.developAndSave(original, edit: edit)
         }
     }
@@ -57,6 +59,23 @@ final class Darkroom {
                     .map { UIImage(cgImage: $0) }
             }
             DispatchQueue.main.async { completion(image) }
+        }
+    }
+
+    /// The photos with these ids that are still kept, in this order.
+    func proofs(ofPhotos ids: [String], longSide: CGFloat, completion: @escaping ([UIImage]) -> Void) {
+        photos { photos in
+            var images: [UIImage] = []
+            let group = DispatchGroup()
+            for id in ids {
+                guard let photo = photos.first(where: { $0.id == id }) else { continue }
+                group.enter()
+                self.proof(of: photo, longSide: longSide) { image in
+                    if let image = image { images.append(image) }
+                    group.leave()
+                }
+            }
+            group.notify(queue: .main) { completion(images) }
         }
     }
 
