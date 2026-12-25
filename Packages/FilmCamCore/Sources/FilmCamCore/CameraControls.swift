@@ -34,7 +34,7 @@ public struct ManualControls: Equatable {
 public struct CameraControls: Equatable {
 
     /// In the order they stand on the dial.
-    public enum Mode: Int, CaseIterable {
+    public enum Mode: Int, Codable, CaseIterable {
         case auto, shutter, iso, manual
     }
 
@@ -106,6 +106,17 @@ public struct CameraControls: Equatable {
         case .whiteBalance: manual.kelvin = manual.kelvin.map { turned($0, in: CameraControls.kelvin) }
         case .focus: manual.focus = manual.focus.map { turned($0, in: 0...1) }
         }
+    }
+
+    /// Starts over with `setup`. What its mode fixes without a value starts at the metered exposure.
+    public mutating func setUp(_ setup: CameraSetup, metered: Exposure) {
+        self = CameraControls()
+        while mode != setup.mode { turnDial(metered: metered) }
+        if let shutter = setup.shutter { manual.shutter = shutter }
+        if let iso = setup.iso { manual.iso = iso }
+        bias = setup.bias
+        manual.kelvin = setup.kelvin
+        if setup.kelvin != nil, mode == .auto, bias == 0 { selected = .whiteBalance }
     }
 
     private var settingOfMode: Setting {

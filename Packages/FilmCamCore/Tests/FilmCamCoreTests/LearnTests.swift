@@ -1,0 +1,188 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+import Foundation
+import XCTest
+@testable import FilmCamCore
+
+final class LearnTests: XCTestCase {
+
+    private func shot(_ seconds: Double = 1.0 / 100, iso: Double = 100, bias: Float = 0, kelvin: Float? = nil,
+                      mode: CameraControls.Mode = .auto, meterError: Float = 0, focus: CGPoint? = nil,
+                      tilt: Double? = 0, showsGrid: Bool = true, look: String = "Original",
+                      minute: Double = 0) -> Shot {
+        return Shot(photoID: UUID().uuidString, date: Date(timeIntervalSince1970: minute * 60), mode: mode,
+                    exposure: Exposure(seconds: seconds, iso: iso), bias: bias, kelvin: kelvin, meterError: meterError,
+                    focus: focus, tilt: tilt, showsGrid: showsGrid, lookName: look)
+    }
+
+    /// Photos that pass each lesson, in order.
+    private lazy var good: [Int: [Shot]] = [
+        1: [shot(), shot(), shot()],
+        2: [shot(focus: CGPoint(x: 0.2, y: 0.8)), shot(focus: CGPoint(x: 0.7, y: 0.3))],
+        3: [shot(tilt: 0.5)],
+        4: [shot(bias: -1), shot(bias: 0), shot(bias: 1)],
+        5: [shot(), shot(), shot()],
+        6: [shot(1.0 / 640, mode: .shutter)],
+        7: [shot(1.0 / 15, mode: .shutter)],
+        8: [shot(1.0 / 60, mode: .shutter), shot(1.0 / 30, mode: .shutter), shot(1.0 / 15, mode: .shutter),
+            shot(1.0 / 8, mode: .shutter)],
+        9: [shot(1.0 / 30, mode: .shutter)],
+        10: [shot(iso: 40, mode: .iso), shot(iso: 800, mode: .iso)],
+        11: [shot(1.0 / 400, iso: 400, mode: .manual), shot(1.0 / 50, iso: 50, mode: .manual)],
+        12: [shot(mode: .manual, meterError: 0.1), shot(mode: .manual, meterError: -1.1)],
+        13: [shot(bias: 1), shot(bias: -1)],
+        14: [shot(kelvin: 3000), shot(kelvin: 5500), shot(kelvin: 8000)],
+        15: [shot(look: "Gold 200"), shot(look: "Classic Neg"), shot(look: "Mono 400")],
+        16: [shot(look: "Mono 400")],
+        17: [shot(minute: 0), shot(minute: 25)],
+        18: [shot()],
+        19: [shot(), shot(), shot()],
+        20: (0..<12).map { _ in shot(look: "Gold 200") }
+    ]
+
+    // MARK: Contents
+
+    func testTwentyLessonsInFiveLevels() {
+        XCTAssertEqual(Lesson.all.map { $0.number }, Array(1...20))
+        XCTAssertEqual(Set(Lesson.all.map { $0.level }), Set(Lesson.Level.allCases))
+        XCTAssertEqual(Lesson.all.map { $0.level.rawValue }, Lesson.all.map { $0.level.rawValue }.sorted())
+    }
+
+    func testTextsAreCompleteAndFitTheSmallScreen() {
+        for lesson in Lesson.all {
+            for text in [lesson.title, lesson.idea, lesson.question, lesson.answer] { XCTAssertFalse(text.isEmpty) }
+            XCTAssertFalse(lesson.steps.isEmpty, lesson.title)
+            for step in lesson.steps { XCTAssertLessThanOrEqual(step.text.count, 80, step.text) }
+        }
+        XCTAssertEqual(Set(Situation.all.map { $0.name }).count, 14)
+        for situation in Situation.all { XCTAssertFalse(situation.tip.isEmpty) }
+    }
+
+    func testSetupsNameFilmsThatExist() {
+        for setup in Lesson.all.map({ $0.setup }) + Situation.all.map({ $0.setup }) {
+            if let name = setup.lookName { XCTAssertEqual(FilmLookParams.named(name).name, name) }
+        }
+    }
+
+    // MARK: Lessons
+
+    func testEveryLessonCanBeFinished() {
+        for lesson in Lesson.all {
+            var progress = LearnProgress()
+            progress.start(lesson)
+            let shots = good[lesson.number]!
+            for (index, shot) in shots.enumerated() {
+                let result = progress.add(shot)
+                XCTAssertEqual(result, index == shots.count - 1 ? .finished : .accepted, "\(lesson.title) \(index)")
+            }
+            XCTAssertEqual(progress.shots(of: lesson).count, lesson.steps.count, lesson.title)
+            XCTAssertTrue(progress.isFinished(lesson))
+            XCTAssertNil(progress.current)
+        }
+    }
+
+    func testChecksRefuseTheWrongSettings() {
+        let bad: [(Int, [Shot])] = [
+            (2, [shot(focus: CGPoint(x: 0.5, y: 0.5)), shot(focus: CGPoint(x: 0.52, y: 0.5))]),
+            (3, [shot(tilt: 4)]), (3, [shot(showsGrid: false)]),
+            (4, [shot(bias: 0)]),
+            (6, [shot(1.0 / 125)]),
+            (7, [shot(1.0 / 125)]),
+            (10, [shot(iso: 40), shot(iso: 100)]),
+            (11, [shot(1.0 / 400, iso: 400, mode: .manual), shot(1.0 / 50, iso: 400, mode: .manual)]),
+            (11, [shot(1.0 / 400, iso: 400, mode: .manual), shot(1.0 / 300, iso: 300, mode: .manual)]),
+            (12, [shot(mode: .auto)]),
+            (15, [shot(look: "Gold 200"), shot(look: "Gold 200")]),
+            (17, [shot(minute: 0), shot(minute: 5)]),
+            (20, [shot(look: "Gold 200"), shot(look: "Mono 400")])
+        ]
+        for (number, shots) in bad {
+            var progress = LearnProgress()
+            progress.start(Lesson.all[number - 1])
+            var last = LearnProgress.Result.accepted
+            for shot in shots { last = progress.add(shot) }
+            XCTAssertEqual(last, .notYet, "lesson \(number)")
+        }
+    }
+
+    func testTaskLineFollowsTheSteps() {
+        var progress = LearnProgress()
+        XCTAssertNil(progress.task)
+        let lesson = Lesson.all[3]
+        progress.start(lesson)
+        XCTAssertEqual(progress.task, "1/3  " + lesson.steps[0].text)
+        _ = progress.add(shot(bias: -1))
+        XCTAssertEqual(progress.task, "2/3  " + lesson.steps[1].text)
+        progress.stop()
+        XCTAssertNil(progress.task)
+    }
+
+    func testPhotosOutsideALessonDoNotCount() {
+        var progress = LearnProgress()
+        XCTAssertEqual(progress.add(shot()), .noLesson)
+    }
+
+    func testProgressIsRememberedAndStartingAgainKeepsTheTick() {
+        var progress = LearnProgress()
+        progress.start(Lesson.all[5])
+        _ = progress.add(good[6]![0])
+        progress.start(Lesson.all[16])
+        _ = progress.add(good[17]![0])
+        var restored = LearnProgress(data: progress.data)
+        XCTAssertEqual(restored, progress)
+        XCTAssertEqual(restored.add(good[17]![1]), .finished)
+        restored.start(Lesson.all[5])
+        XCTAssertTrue(restored.isFinished(Lesson.all[5]))
+        XCTAssertEqual(LearnProgress(data: Data("x".utf8)), LearnProgress())
+    }
+
+    // MARK: Setting up the camera
+
+    func testSetupTurnsTheDialAndFixesTheValue() {
+        var controls = CameraControls()
+        controls.tap(.focus)
+        controls.setUp(CameraSetup(mode: .shutter, shutter: 1.0 / 500, bias: -0.7),
+                       metered: Exposure(seconds: 1.0 / 60, iso: 200))
+        XCTAssertEqual(controls.mode, .shutter)
+        XCTAssertEqual(controls.manual, ManualControls(shutter: 1.0 / 500))
+        XCTAssertEqual(controls.bias, -0.7)
+        XCTAssertEqual(controls.selected, .shutter)
+    }
+
+    func testManualSetupStartsAtTheMeteredExposure() {
+        var controls = CameraControls()
+        controls.setUp(CameraSetup(mode: .manual), metered: Exposure(seconds: 1.0 / 60, iso: 200))
+        XCTAssertEqual(controls.manual, ManualControls(shutter: 1.0 / 60, iso: 200))
+    }
+
+    func testWhiteBalanceSetupHandsItToTheWheel() {
+        var controls = CameraControls()
+        controls.setUp(CameraSetup(kelvin: 3000), metered: Exposure(seconds: 1.0 / 60, iso: 200))
+        XCTAssertEqual(controls.manual.kelvin, 3000)
+        XCTAssertEqual(controls.selected, .whiteBalance)
+    }
+
+    func testSetupChangesOnlyTheSettingsItNames() {
+        var settings = CameraSettings()
+        settings.lookName = "Mono 400"
+        settings.lookStrength = 0.4
+        settings.timer = .ten
+        settings.setUp(CameraSetup(showsGrid: true))
+        XCTAssertEqual(settings.lookName, "Mono 400")
+        XCTAssertEqual(settings.lookStrength, 0.4)
+        XCTAssertTrue(settings.showsGrid)
+        XCTAssertEqual(settings.timer, .ten)
+        settings.setUp(CameraSetup(lookName: "Gold 200", flash: .on, timer: .off))
+        XCTAssertEqual(settings.lookName, "Gold 200")
+        XCTAssertEqual(settings.lookStrength, 1)
+        XCTAssertEqual(settings.flash, .on)
+        XCTAssertEqual(settings.timer, .off)
+    }
+
+    func testSummaryReadsLikeTheCamera() {
+        let setup = CameraSetup(mode: .shutter, shutter: 1.0 / 125, bias: -0.7, lookName: "Cine 500T")
+        XCTAssertEqual(setup.summary, "S 1/125 · -0.7 EV · Cine 500T")
+        XCTAssertEqual(CameraSetup(kelvin: 5500, showsGrid: true).summary, "AUTO · 5500 K · Grid")
+    }
+}

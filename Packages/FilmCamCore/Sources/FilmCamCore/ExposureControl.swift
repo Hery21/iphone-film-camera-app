@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Exposure: Equatable {
+public struct Exposure: Codable, Equatable {
     public var seconds: Double
     public var iso: Double
 
