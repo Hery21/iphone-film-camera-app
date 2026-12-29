@@ -50,7 +50,7 @@ public struct Situation {
         Situation(name: "Food", setup: CameraSetup(bias: 0.3, lookName: "Gold 200", flash: .off),
                   demo: "balance",
                   tip: "Beside a window, room lamps off. Straight from above, or low from the side. If white plates "
-                      + "look yellow, tap WB and turn it down."),
+                      + "look yellow, tap WHITE under Adjust and turn it down."),
         Situation(name: "Flowing water, light trails",
                   setup: CameraSetup(mode: .shutter, shutter: 1.0 / 3, lookName: "Green 200", timer: .three),
                   demo: "shutter",

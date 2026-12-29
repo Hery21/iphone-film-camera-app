@@ -22,6 +22,9 @@ final class PreviewView: MTKView {
     /// An upright camera frame. Every photo format of the supported phones is 4:3.
     private static let frameShape = CGSize(width: 3, height: 4)
 
+    /// The last frame, cropped and without a look, for the film strip.
+    private(set) var lastPicture: CIImage?
+
     private let processor: FilmProcessor
     private let commandQueue: MTLCommandQueue?
     private let grid = CAShapeLayer()
@@ -72,6 +75,7 @@ final class PreviewView: MTKView {
         let picture = processor.crop(CIImage(cvPixelBuffer: frame), to: aspect)
 
         // Scaled first: on a small screen that leaves fewer pixels to filter.
+        lastPicture = picture
         let target = Framing.fit(picture.extent.size, in: bounds).integral
         let scaled = picture.transformed(by: CGAffineTransform(scaleX: target.width / picture.extent.width,
                                                                y: target.height / picture.extent.height))

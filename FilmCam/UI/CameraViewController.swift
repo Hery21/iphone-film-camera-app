@@ -2,7 +2,7 @@ import AVFoundation
 import FilmCamCore
 import UIKit
 
-/// The camera screen: a drawn camera body around the live picture.
+/// The camera screen, like a darkroom table: the picture as a print, a strip of films, and the shutter.
 final class CameraViewController: UIViewController {
 
     private static let settingsKey = "settings"
@@ -30,9 +30,9 @@ final class CameraViewController: UIViewController {
     private var position = AVCaptureDevice.Position.back
     private var zoom: CGFloat = 1
     private var controls = CameraControls()
-    /// Whether the ruler is open.
+    /// Whether the manual controls are in place of the film strip.
     private var isAdjusting = false {
-        didSet { showControls() }
+        didSet { showPanels() }
     }
     private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
     private var meterError: Float = 0
@@ -48,35 +48,32 @@ final class CameraViewController: UIViewController {
 
     // MARK: Views
 
-    private let body = CameraBody(artwork: "body")
+    private let sheet = PaperView()
     private let preview = PreviewView()
-    private let modeSwitch = ModeSwitch()
-    private let display = StatusDisplay()
-    private let ruler = Ruler()
-    /// Timer, shape, grid and full screen, behind MORE.
-    private let morePanel = UIView()
-    /// Behind the picture when it covers the top plate.
-    private let cover = UIView()
+    private lazy var print = PrintView(content: preview, area: CGRect(x: 16, y: 64, width: 382, height: 448))
+    private let strip = FilmStrip()
+    private let panel = AdjustPanel()
     private let reticle = UIView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))
     private let status = Theme.label(15)
     private let countdownLabel = Theme.label(120)
 
-    private lazy var flashKey = Theme.button("FLASH", size: 14, target: self, action: #selector(flashTapped))
-    private lazy var timerKey = Theme.button("TIMER", size: 15, target: self, action: #selector(timerTapped))
-    private lazy var shapeKey = Theme.button("SHAPE", size: 15, target: self, action: #selector(shapeTapped))
-    private lazy var gridKey = Theme.button("GRID", size: 15, target: self, action: #selector(gridTapped))
-    private lazy var flipKey = Theme.button("FLIP", size: 14, target: self, action: #selector(flipTapped))
-    private lazy var fullKey = Theme.button("FULL", size: 15, target: self, action: #selector(fullTapped))
-    private lazy var moreKey = Theme.button("MORE", size: 14, target: self, action: #selector(moreTapped))
-    private lazy var learnKey = Theme.button("LEARN", size: 14, target: self, action: #selector(learnTapped))
-    /// The task of the current lesson, at the foot of the picture. A tap opens the lesson.
-    private lazy var taskButton = Theme.button("", size: 13, target: self, action: #selector(taskTapped))
-    private lazy var stopLessonButton = Theme.button("END", size: 11, target: self, action: #selector(stopLesson))
-    private lazy var bodyButton = Theme.button("BODY", size: 13, target: self, action: #selector(fullTapped))
+    private lazy var flashButton = Theme.button("Flash", target: self, action: #selector(flashTapped))
+    private lazy var learnButton = Theme.button("Learn", target: self, action: #selector(learnTapped))
+    /// The film's name; a tap shows the slider for its strength.
     private lazy var filmButton = Theme.button("", target: self, action: #selector(filmTapped))
+    private lazy var strength = Theme.slider(target: self, action: #selector(strengthChanged))
+    private let strengthBar = UIView()
+    private lazy var timerPill = Theme.pill("Timer", target: self, action: #selector(timerTapped))
+    private lazy var shapePill = Theme.pill("Shape", target: self, action: #selector(shapeTapped))
+    private lazy var gridPill = Theme.pill("Grid", target: self, action: #selector(gridTapped))
+    private lazy var flipPill = Theme.pill("Flip", target: self, action: #selector(flipTapped))
+    private let pills = UIView()
+    /// The task of the current lesson, at the top of the print. A tap opens the lesson.
+    private lazy var taskButton = Theme.button("", size: 14, target: self, action: #selector(taskTapped))
+    private lazy var stopLessonButton = Theme.button("End", size: 14, target: self, action: #selector(stopLesson))
     private lazy var thumbnail = Theme.button("", target: self, action: #selector(thumbnailTapped))
     private lazy var shutterButton = Theme.button("", target: self, action: #selector(shutterTapped))
-    private lazy var lookPicker = LookPicker(button: Theme.button("CLOSE", target: self, action: #selector(filmTapped)))
+    private lazy var adjustButton = Theme.pill("Adjust", size: 16, target: self, action: #selector(adjustTapped))
 
     override var prefersStatusBarHidden: Bool { return true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { return .portrait }
@@ -85,45 +82,34 @@ final class CameraViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        view.backgroundColor = Theme.paper
         layOut()
         addGestures()
         camera.delegate = self
         volumeShutter.onPress = { [weak self] in self?.shutterTapped() }
-        lookPicker.onChange = { [weak self] name, strength in
-            self?.settings.lookName = name
-            self?.settings.lookStrength = strength
-            self?.showSettings()
-        }
-        lookPicker.onToggleFavorite = { [weak self] name in
+        strip.onSelect = { [weak self] name in self?.choose(film: name) }
+        strip.onToggleFavorite = { [weak self] name in
             guard let self = self else { return }
             self.settings.toggleFavorite(name)
-            self.lookPicker.show(settings: self.settings)
+            self.strip.show(settings: self.settings)
         }
-        modeSwitch.onSelect = { [weak self] mode in
+        panel.onMode = { [weak self] mode in
             guard let self = self else { return }
             self.change { $0.select(mode, metered: self.metered) }
-            self.isAdjusting = mode != .auto
         }
-        display.onTap = { [weak self] setting in
-            guard let self = self else { return }
-            self.change { $0.select(setting) }
-            // An automatic value cannot be changed: nothing opens.
-            self.isAdjusting = self.controls.selected == setting
-        }
-        ruler.onDrag = { [weak self] amount in
+        panel.onSetting = { [weak self] setting in self?.change { $0.select(setting) } }
+        panel.onDrag = { [weak self] amount in
             guard let self = self, let limits = self.capabilities?.exposure else { return }
             self.change { $0.adjust(by: amount, metered: self.metered, limits: limits) }
         }
-        ruler.onAutomatic = { [weak self] in
+        panel.onAutomatic = { [weak self] in
             guard let self = self else { return }
             self.change { $0.reset(metered: self.metered) }
-            self.isAdjusting = false
         }
-        ruler.onDone = { [weak self] in self?.isAdjusting = false }
         showLooks()
         showSettings()
         showTask()
+        showPanels()
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification,
@@ -135,7 +121,9 @@ final class CameraViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        body.fit(in: view.safeAreaLayoutGuide.layoutFrame)
+        sheet.fit(in: view.safeAreaLayoutGuide.layoutFrame)
+        // The sheet is scaled: draw no more pixels than end up on the screen.
+        preview.contentScaleFactor = UIScreen.main.scale * sheet.scale
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -190,9 +178,10 @@ final class CameraViewController: UIViewController {
                 self.reticle.isHidden = true
                 self.isLocked = false
                 self.showControls()
-                self.flashKey.isEnabled = capabilities.hasFlash
+                self.flashButton.isEnabled = capabilities.hasFlash
                 self.shutterButton.isEnabled = true
                 self.camera.start()
+                self.refreshSamples(after: 1.5)
             case .failure(let error):
                 self.status.text = error.localizedDescription
             }
@@ -264,25 +253,28 @@ final class CameraViewController: UIViewController {
         configureCamera()
     }
 
-    @objc private func moreTapped() {
-        morePanel.isHidden.toggle()
-        moreKey.isSelected = !morePanel.isHidden
+    @objc private func adjustTapped() {
+        strengthBar.isHidden = true
+        isAdjusting.toggle()
     }
 
     @objc private func filmTapped() {
-        lookPicker.isHidden.toggle()
-        morePanel.isHidden = true
-        moreKey.isSelected = false
+        strengthBar.isHidden = !strengthBar.isHidden || settings.look == .original
     }
 
-    /// The picture over the whole width, or inside the camera body.
-    @objc private func fullTapped() {
-        morePanel.isHidden = true
-        moreKey.isSelected = false
-        cover.isHidden.toggle()
-        bodyButton.isHidden = cover.isHidden
-        reticle.isHidden = true
-        placePreview()
+    @objc private func strengthChanged() {
+        settings.lookStrength = Double(strength.value)
+        showSettings()
+    }
+
+    /// A newly chosen film starts at full strength; the chosen one again shows its strength.
+    private func choose(film name: String) {
+        if name == settings.look.name { return filmTapped() }
+        settings.lookName = name
+        settings.lookStrength = 1
+        strengthBar.isHidden = true
+        strip.select(name)
+        showSettings()
     }
 
     @objc private func thumbnailTapped() {
@@ -328,6 +320,8 @@ final class CameraViewController: UIViewController {
         showLooks()
         showSettings()
         change { $0.setUp(setup, metered: metered) }
+        // What the task or the tip sets should be in sight.
+        isAdjusting = setup.mode != .auto
     }
 
     /// Checks a new photo against the task of the current lesson.
@@ -349,6 +343,7 @@ final class CameraViewController: UIViewController {
         taskButton.setTitle(learning.task, for: .normal)
         taskButton.isHidden = learning.task == nil
         stopLessonButton.isHidden = learning.task == nil
+        showPanels()
     }
 
     // MARK: Gestures
@@ -367,6 +362,7 @@ final class CameraViewController: UIViewController {
     }
 
     private func focus(_ gesture: UIGestureRecognizer, lock: Bool) {
+        strengthBar.isHidden = true
         let point = gesture.location(in: preview)
         guard capabilities != nil, let position = preview.positionInPicture(point) else { return }
         lastFocus = position
@@ -404,31 +400,51 @@ final class CameraViewController: UIViewController {
     private func showRestingStatus() { status.text = isLocked ? "AE/AF LOCK" : nil }
 
     private func showLooks() {
-        lookPicker.show(settings: settings)
-        lookPicker.select(settings.look.name, strength: settings.lookStrength)
+        strip.show(settings: settings)
+        strip.select(settings.look.name)
     }
 
     private func showSettings() {
-        flashKey.isSelected = settings.flash != .off
-        flashKey.setTitle(["off": "FLASH", "auto": "FLASH A", "on": "FLASH ON"][settings.flash.rawValue], for: .normal)
-        timerKey.isSelected = settings.timer != .off
-        timerKey.setTitle(settings.timer == .off ? "TIMER" : "TIMER \(settings.timer.rawValue) s", for: .normal)
-        shapeKey.setTitle("SHAPE \(settings.aspect.rawValue)", for: .normal)
-        gridKey.isSelected = settings.showsGrid
-        filmButton.setImage(UIImage(named: settings.look.name), for: .normal)
+        flashButton.isSelected = settings.flash != .off
+        flashButton.setTitle(["off": "Flash", "auto": "Flash auto", "on": "Flash on"][settings.flash.rawValue],
+                             for: .normal)
+        timerPill.isSelected = settings.timer != .off
+        timerPill.setTitle(settings.timer == .off ? "Timer" : "\(settings.timer.rawValue) s", for: .normal)
+        shapePill.setTitle(settings.aspect.rawValue, for: .normal)
+        shapePill.accessibilityLabel = "Shape \(settings.aspect.rawValue)"
+        gridPill.isSelected = settings.showsGrid
+        filmButton.setTitle(settings.look.name, for: .normal)
+        filmButton.accessibilityLabel = "Film"
         filmButton.accessibilityValue = settings.look.name
+        strength.value = Float(settings.lookStrength)
         preview.look = settings.look.scaled(by: settings.lookStrength)
         preview.aspect = settings.aspect
         preview.showsGrid = settings.showsGrid
+        // The camera's frames are 3:4; the print takes the shape of what is kept of them.
+        print.fit(shape: settings.aspect.crop(CGSize(width: 3, height: 4)).size)
         showControls()
     }
 
     private func showControls() {
-        modeSwitch.show(controls.mode)
-        let value = display.show(controls, metered: metered, error: meterError, isAdjusting: isAdjusting)
-        ruler.isHidden = !isAdjusting
-        guard isAdjusting, let limits = capabilities?.exposure else { return }
-        ruler.show(position: controls.position(metered: metered, limits: limits), value: value)
+        panel.show(controls, metered: metered, error: meterError, limits: capabilities?.exposure)
+        // So that a setting made by hand is not forgotten once the controls are closed.
+        adjustButton.isSelected = controls.mode != .auto || controls.bias != 0
+            || controls.manual.kelvin != nil || controls.manual.focus != nil
+    }
+
+    private func showPanels() {
+        panel.isHidden = !isAdjusting
+        pills.isHidden = !isAdjusting
+        strip.isHidden = isAdjusting
+        pills.frame.origin.y = learning.task == nil ? 72 : 126
+        adjustButton.setTitle(isAdjusting ? "Done" : "Adjust", for: .normal)
+    }
+
+    private func refreshSamples(after delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self = self, let picture = self.preview.lastPicture else { return }
+            self.darkroom.samples(of: picture) { [weak self] in self?.strip.show(samples: $0) }
+        }
     }
 
     private func updateThumbnail() {
@@ -442,72 +458,63 @@ final class CameraViewController: UIViewController {
         }
     }
 
-    /// Positions are those of the artwork, art/camera.html.
+    /// Positions on the 414 x 736 sheet, see `PaperView`.
     private func layOut() {
-        view.addSubview(body)
-        for (key, x) in [(flashKey, 8), (flipKey, 76), (moreKey, 182), (learnKey, 250)] {
-            // Taller than the drawn key, to be easy to hit.
-            body.add(key, x: CGFloat(x), y: 0, width: 62, height: 42)
-        }
-        body.add(display, x: 10, y: 43, width: 300, height: 36)
-        body.add(modeSwitch, x: 17, y: 430, width: 286, height: 40)
-
-        cover.backgroundColor = .black
-        cover.isHidden = true
-        body.add(cover, x: 0, y: 0, width: 320, height: 424)
-        body.addSubview(preview)
-        placePreview()
-        bodyButton.isHidden = true
-        bodyButton.titleLabel?.layer.shadowOpacity = 0.8
-        body.add(bodyButton, x: 264, y: 12, width: 52, height: 44)
+        view.addSubview(sheet)
+        flashButton.contentHorizontalAlignment = .left
+        learnButton.contentHorizontalAlignment = .right
+        sheet.add(flashButton, x: 16, y: 10, width: 100, height: 48)
+        filmButton.titleLabel?.font = UIFont(name: "Georgia-Bold", size: 21)
+        sheet.add(filmButton, x: 118, y: 10, width: 178, height: 48)
+        sheet.add(learnButton, x: 298, y: 10, width: 100, height: 48)
+        sheet.addSubview(print)
+        sheet.add(strip, x: 0, y: 522, width: 414, height: FilmStrip.height)
+        sheet.add(panel, x: 16, y: 514, width: 382, height: AdjustPanel.height)
 
         thumbnail.imageView?.contentMode = .scaleAspectFill
         thumbnail.contentHorizontalAlignment = .fill
         thumbnail.contentVerticalAlignment = .fill
         thumbnail.clipsToBounds = true
-        thumbnail.layer.cornerRadius = 6
+        thumbnail.backgroundColor = Theme.ink.withAlphaComponent(0.2)
+        thumbnail.layer.borderColor = UIColor.white.cgColor
+        thumbnail.layer.borderWidth = 3
         thumbnail.accessibilityLabel = "Last photo"
         thumbnail.isEnabled = false
-        body.add(thumbnail, x: 18, y: 500, width: 56, height: 56)
-        filmButton.accessibilityLabel = "Change film"
-        filmButton.imageView?.contentMode = .scaleAspectFit
-        body.add(filmButton, x: 245, y: 499, width: 58, height: 58)
-        shutterButton.setImage(UIImage(named: "shutter"), for: .normal)
+        sheet.add(thumbnail, x: 24, y: 674, width: 52, height: 52)
+        shutterButton.backgroundColor = Theme.accent
+        shutterButton.layer.cornerRadius = 30
+        shutterButton.layer.borderColor = Theme.ink.cgColor
+        shutterButton.layer.borderWidth = 2
         shutterButton.accessibilityLabel = "Take photo"
         shutterButton.isEnabled = false
-        body.add(shutterButton, x: 124, y: 492, width: 72, height: 72)
+        sheet.add(shutterButton, x: 177, y: 670, width: 60, height: 60)
+        sheet.add(adjustButton, x: 308, y: 678, width: 90, height: 44)
 
         reticle.layer.borderColor = Theme.accent.cgColor
-        reticle.layer.borderWidth = 1
+        reticle.layer.borderWidth = 1.5
         reticle.isHidden = true
         reticle.isUserInteractionEnabled = false
         preview.addSubview(reticle)
-        body.add(status, x: 40, y: 140, width: 240, height: 60)
-        body.add(countdownLabel, x: 40, y: 180, width: 240, height: 160)
+        for (index, pill) in [flipPill, timerPill, shapePill, gridPill].enumerated() {
+            pills.add(pill, x: CGFloat(index) * 91, y: 0, width: 84, height: 40)
+        }
+        sheet.add(pills, x: 28, y: 72, width: 357, height: 40)
+        sheet.add(status, x: 60, y: 176, width: 294, height: 60)
+        sheet.add(countdownLabel, x: 60, y: 230, width: 294, height: 160)
         taskButton.titleLabel?.numberOfLines = 2
+        taskButton.setTitleColor(.white, for: .normal)
         taskButton.contentHorizontalAlignment = .left
-        taskButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 48)
-        taskButton.backgroundColor = UIColor(white: 0, alpha: 0.7)
-        body.add(taskButton, x: 22, y: 92, width: 276, height: 42)
+        taskButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 58)
+        taskButton.backgroundColor = UIColor(white: 0, alpha: 0.72)
+        sheet.add(taskButton, x: 28, y: 76, width: 358, height: 46)
         stopLessonButton.setTitleColor(Theme.accent, for: .normal)
         stopLessonButton.accessibilityLabel = "End lesson"
-        body.add(stopLessonButton, x: 254, y: 92, width: 44, height: 42)
-        ruler.isHidden = true
-        body.add(ruler, x: 22, y: 362, width: 276, height: 56)
-        morePanel.backgroundColor = UIColor(white: 0, alpha: 0.8)
-        morePanel.layer.cornerRadius = 8
-        morePanel.isHidden = true
-        for (index, key) in [timerKey, shapeKey, gridKey, fullKey].enumerated() {
-            morePanel.add(key, x: CGFloat(index % 2) * 136 + 4, y: CGFloat(index / 2) * 52 + 4, width: 132, height: 48)
-        }
-        body.add(morePanel, x: 22, y: 140, width: 276, height: 108)
-        lookPicker.isHidden = true
-        body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
-    }
-
-    private func placePreview() {
-        preview.frame = cover.isHidden ? CGRect(x: 22, y: 92, width: 276, height: 326)
-            : CGRect(x: 0, y: 0, width: 320, height: 424)
+        sheet.add(stopLessonButton, x: 332, y: 76, width: 54, height: 46)
+        strengthBar.backgroundColor = Theme.paper.withAlphaComponent(0.92)
+        strengthBar.layer.cornerRadius = 22
+        strengthBar.isHidden = true
+        strengthBar.add(strength, x: 18, y: 6, width: 306, height: 32)
+        sheet.add(strengthBar, x: 36, y: 456, width: 342, height: 44)
     }
 }
 
@@ -546,6 +553,7 @@ extension CameraViewController: CameraServiceDelegate {
         let (controls, meterError, focus, tilt) = (self.controls, self.meterError, lastFocus, self.tilt)
         darkroom.add(photo, edit: edit) { [weak self] kept, error in
             self?.updateThumbnail()
+            self?.refreshSamples(after: 0.5)
             self?.status.text = error.map { "Not saved to Photos: \($0.localizedDescription)" }
             guard let kept = kept else { return }
             self?.check(Shot(photoID: kept.id, date: edit.date, mode: controls.mode, exposure: exposure,

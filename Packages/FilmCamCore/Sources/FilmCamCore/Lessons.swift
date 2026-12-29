@@ -45,9 +45,9 @@ public extension Lesson {
                answer: "The middle is calm and formal, good for symmetry. Off-centre leads the eye through the picture."),
         Lesson(number: 4, level: .see, title: "Brighter or darker",
                idea: "AUTO makes every picture medium bright. Often that is not what you see or feel. In AUTO the "
-                   + "ruler changes the brightness: one step on the meter is one stop, twice or half the light.",
+                   + "ruler under Adjust changes the brightness: one step on the meter is one stop, twice or half the light.",
                setup: CameraSetup(),
-               steps: [Step("Drag the ruler to about -1") { shot, _ in abs(shot.bias + 1) <= 0.4 },
+               steps: [Step("Open Adjust, LIGHT, and drag to about -1") { shot, _ in abs(shot.bias + 1) <= 0.4 },
                        Step("The same photo at 0") { shot, _ in abs(shot.bias) <= 0.3 },
                        Step("The same photo at about +1") { shot, _ in abs(shot.bias - 1) <= 0.4 }],
                question: "Which one feels like the place, and where is detail lost?",

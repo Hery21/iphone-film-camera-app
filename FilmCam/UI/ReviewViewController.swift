@@ -12,13 +12,15 @@ final class ReviewViewController: UIViewController {
     private var isProofing = false
     private var needsProof = false
 
+    private let sheet = PaperView()
     private let picture = UIImageView()
-    private let body = CameraBody(artwork: "review")
-    private let caption = Theme.label(13)
-    private lazy var lookPicker = LookPicker(button: saveButton)
-    private lazy var closeButton = Theme.button("CLOSE", target: self, action: #selector(closeTapped))
-    private lazy var deleteButton = Theme.button("DELETE", target: self, action: #selector(deleteTapped))
-    private lazy var saveButton = Theme.button("SAVE COPY", target: self, action: #selector(saveTapped))
+    private lazy var print = PrintView(content: picture, area: CGRect(x: 16, y: 64, width: 382, height: 430))
+    private let caption = UILabel()
+    private let strip = FilmStrip()
+    private lazy var strength = Theme.slider(target: self, action: #selector(strengthChanged))
+    private lazy var closeButton = Theme.button("Close", target: self, action: #selector(closeTapped))
+    private lazy var deleteButton = Theme.button("Delete", target: self, action: #selector(deleteTapped))
+    private lazy var saveButton = Theme.pill("Save copy", size: 16, target: self, action: #selector(saveTapped))
 
     override var prefersStatusBarHidden: Bool { return true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { return .portrait }
@@ -33,12 +35,11 @@ final class ReviewViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
-        picture.contentMode = .scaleAspectFit
-        saveButton.setTitleColor(Theme.accent, for: .normal)
+        view.backgroundColor = Theme.paper
+        picture.contentMode = .scaleAspectFill
         layOut()
-        lookPicker.show(settings: settings)
-        lookPicker.onChange = { [weak self] name, strength in self?.change(look: name, strength: strength) }
+        strip.show(settings: settings)
+        strip.onSelect = { [weak self] name in self?.change(look: name, strength: 1) }
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
             let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped))
             swipe.direction = direction
@@ -49,7 +50,7 @@ final class ReviewViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        body.fit(in: view.safeAreaLayoutGuide.layoutFrame)
+        sheet.fit(in: view.safeAreaLayoutGuide.layoutFrame)
     }
 
     private func reload() {
@@ -65,7 +66,12 @@ final class ReviewViewController: UIViewController {
         guard photos.indices.contains(index) else { return }
         self.index = index
         caption.text = "\(index + 1) / \(photos.count)"
-        lookPicker.select(photos[index].edit.look.name, strength: photos[index].edit.strength)
+        showEdit()
+        // The strip shows this photo in every film.
+        darkroom.original(of: photos[index]) { [weak self] image in
+            guard let self = self, let image = image else { return }
+            self.darkroom.samples(of: image) { [weak self] in self?.strip.show(samples: $0) }
+        }
         updateProof()
     }
 
@@ -73,7 +79,15 @@ final class ReviewViewController: UIViewController {
         guard photos.indices.contains(index) else { return }
         photos[index].edit.lookName = look
         photos[index].edit.strength = strength
+        showEdit()
         updateProof()
+    }
+
+    private func showEdit() {
+        let edit = photos[index].edit
+        strip.select(edit.look.name)
+        strength.value = Float(edit.strength)
+        strength.isEnabled = edit.look != .original
     }
 
     private func updateProof() {
@@ -84,12 +98,18 @@ final class ReviewViewController: UIViewController {
         darkroom.proof(of: photos[index], longSide: view.bounds.height * 1.3) { [weak self] image in
             guard let self = self else { return }
             self.picture.image = image
+            if let size = image?.size { self.print.fit(shape: size) }
             self.isProofing = false
             if self.needsProof, self.photos.indices.contains(self.index) { self.updateProof() }
         }
     }
 
     // MARK: Actions
+
+    @objc private func strengthChanged() {
+        guard photos.indices.contains(index) else { return }
+        change(look: photos[index].edit.lookName, strength: Double(strength.value))
+    }
 
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
         show(gesture.direction == .left ? index + 1 : index - 1)
@@ -119,13 +139,21 @@ final class ReviewViewController: UIViewController {
         present(sheet, animated: true)
     }
 
-    /// Positions are those of the artwork, art/camera.html.
+    /// Positions on the 414 x 736 sheet, see `PaperView`.
     private func layOut() {
-        view.addSubview(body)
-        body.add(closeButton, x: 0, y: 0, width: 90, height: 46)
-        body.add(caption, x: 90, y: 0, width: 140, height: 46)
-        body.add(deleteButton, x: 230, y: 0, width: 90, height: 46)
-        body.add(picture, x: 22, y: 63, width: 276, height: 358)
-        body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
+        view.addSubview(sheet)
+        closeButton.contentHorizontalAlignment = .left
+        deleteButton.contentHorizontalAlignment = .right
+        sheet.add(closeButton, x: 16, y: 10, width: 100, height: 48)
+        caption.font = Paper.text(15, bold: true)
+        caption.textColor = Theme.ink
+        caption.textAlignment = .center
+        sheet.add(caption, x: 118, y: 10, width: 178, height: 48)
+        sheet.add(deleteButton, x: 298, y: 10, width: 100, height: 48)
+        sheet.addSubview(print)
+        sheet.add(strength, x: 36, y: 504, width: 342, height: 32)
+        sheet.add(strip, x: 0, y: 542, width: 414, height: FilmStrip.height)
+        sheet.add(saveButton, x: 132, y: 678, width: 150, height: 46)
     }
+
 }
