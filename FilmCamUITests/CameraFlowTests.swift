@@ -70,7 +70,9 @@ final class CameraFlowTests: XCTestCase {
 
         let position = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 / '")).firstMatch
         XCTAssertTrue(position.waitForExistence(timeout: 10))
-        sleep(2)
+        let frame = app.cells["Warm 400"]
+        expectation(for: NSPredicate(format: "value == 'with preview'"), evaluatedWith: frame)
+        waitForExpectations(timeout: 60)
         try screenshot("3-review")
         app.buttons["Save copy"].tap()
         XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 10))
@@ -123,6 +125,8 @@ final class CameraFlowTests: XCTestCase {
         app.buttons["Set up camera"].tap()
         XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
+        // The film's name is back in the top row once Adjust is closed.
+        app.buttons["Done"].tap()
         XCTAssertEqual(app.buttons["Film"].value as? String, "Cine 500T")
     }
 
