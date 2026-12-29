@@ -10,7 +10,7 @@ const out = name => path.join(__dirname, '..', 'Resources', name);
     await page.evaluate(() => document.fonts.ready);
     if (!await page.evaluate(() => document.fonts.check('700 12px "Barlow Condensed"'))) throw new Error('no font');
     const shoot = (selector, name) => page.locator(selector).screenshot({ path: out(name), omitBackground: true });
-    for (const id of ['body', 'review', 'disc', 'cap', 'ridges', 'wheel', 'shutter', 'door', 'slot', 'fader'])
+    for (const id of ['body', 'review', 'chip', 'shutter', 'door', 'slot', 'fader'])
         await shoot('#' + id, id + '@2x.png');
     for (const can of await page.locator('.can').all())
         await can.screenshot({ path: out(await can.getAttribute('data-name') + '@2x.png'), omitBackground: true });
