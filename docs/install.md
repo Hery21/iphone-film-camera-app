@@ -23,7 +23,11 @@ The first time, on the phone: Settings > General > Device Management > trust the
 The signature lasts **7 days**; after that the app does not open until you run `./deploy.sh` again. Settings and
 originals should stay (not tried yet). A free Apple ID also allows only a few apps per phone at a time.
 
-> Not tried yet: xtool on iOS 12. It works on the user's newer iPhone. The backup is Sideloadly on Windows.
+xtool 1.27.0 installed the app on the 5s (iOS 12.5.8) on Dec 30 2026.
+
+If `xtool auth login` or an install fails with HTTP 502 or 503: use xtool 1.27.0 or later, and if
+`ani.sidestore.io` is down, point xtool at another server, for example
+`XTL_OMNISETTE_URL=https://mac-ani.jkcoxson.com`. Set it for `./deploy.sh` too.
 
 ## Build
 
