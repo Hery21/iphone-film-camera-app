@@ -49,9 +49,14 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 10))
         try screenshot("1-camera")
 
+        // The strip opens at the film last used.
+        let strip = app.collectionViews.firstMatch
         let look = app.cells["Warm 400"]
+        for _ in 0..<6 where !look.isHittable { strip.swipeRight() }
         XCTAssertTrue(look.waitForExistence(timeout: 5))
-        sleep(3)
+        // Each frame shows the scene in its film.
+        expectation(for: NSPredicate(format: "value == 'with preview'"), evaluatedWith: look)
+        waitForExpectations(timeout: 30)
         look.tap()
         XCTAssertEqual(app.buttons["Film"].value as? String, "Warm 400")
         try screenshot("2-film")
@@ -87,6 +92,10 @@ final class CameraFlowTests: XCTestCase {
 
         let task = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1/1'")).firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 5))
+        // Neither the task nor the controls lie on the picture.
+        let picture = app.descendants(matching: .any)["Viewfinder"].firstMatch
+        XCTAssertFalse(picture.frame.intersects(task.frame))
+        XCTAssertFalse(picture.frame.intersects(app.buttons["Flip"].frame))
         XCTAssertTrue(app.buttons["Shutter mode"].isSelected)
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/500")
         sleep(1)
