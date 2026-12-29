@@ -49,13 +49,12 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 10))
         try screenshot("1-camera")
 
-        app.buttons["Change film"].tap()
         let look = app.cells["Warm 400"]
         XCTAssertTrue(look.waitForExistence(timeout: 5))
+        sleep(3)
         look.tap()
-        XCTAssertEqual(app.buttons["Change film"].value as? String, "Warm 400")
+        XCTAssertEqual(app.buttons["Film"].value as? String, "Warm 400")
         try screenshot("2-film")
-        app.buttons["CLOSE"].tap()
 
         app.buttons["Take photo"].tap()
         allowSaving()
@@ -68,15 +67,15 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(position.waitForExistence(timeout: 10))
         sleep(2)
         try screenshot("3-review")
-        app.buttons["SAVE COPY"].tap()
+        app.buttons["Save copy"].tap()
         XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 10))
-        app.buttons["CLOSE"].tap()
+        app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
     }
 
     func testLessonFromReadingToAnswer() throws {
-        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
-        app.buttons["LEARN"].tap()
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 10))
+        app.buttons["Learn"].tap()
         let lesson = app.staticTexts["6  Freeze"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 5))
         try screenshot("6-lessons")
@@ -105,8 +104,8 @@ final class CameraFlowTests: XCTestCase {
     }
 
     func testFieldGuideSetsUpTheCamera() throws {
-        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
-        app.buttons["LEARN"].tap()
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 10))
+        app.buttons["Learn"].tap()
         app.buttons["Guide"].tap()
         let situation = app.staticTexts["Concert"]
         XCTAssertTrue(situation.waitForExistence(timeout: 5))
@@ -115,12 +114,12 @@ final class CameraFlowTests: XCTestCase {
         app.buttons["Set up camera"].tap()
         XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
-        XCTAssertEqual(app.buttons["Change film"].value as? String, "Cine 500T")
+        XCTAssertEqual(app.buttons["Film"].value as? String, "Cine 500T")
     }
 
     func testEffectsAreAnimated() throws {
-        XCTAssertTrue(app.buttons["LEARN"].waitForExistence(timeout: 10))
-        app.buttons["LEARN"].tap()
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 10))
+        app.buttons["Learn"].tap()
         app.buttons["Effects"].tap()
         let shutter = app.staticTexts["Shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 5))
@@ -138,41 +137,33 @@ final class CameraFlowTests: XCTestCase {
         try screenshot("93-effect")
     }
 
-    func testModesRulerAndMore() throws {
+    func testAdjustModesAndShape() throws {
+        let adjust = app.buttons["Adjust"]
+        XCTAssertTrue(adjust.waitForExistence(timeout: 10))
+        adjust.tap()
         let shutter = app.buttons["Shutter"]
-        XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 10))
         expectation(for: NSPredicate(format: "value == '1/125'"), evaluatedWith: shutter)
         waitForExpectations(timeout: 5)
         app.buttons["Shutter mode"].tap()
 
         let ruler = app.descendants(matching: .any)["Ruler"].firstMatch
-        XCTAssertTrue(ruler.waitForExistence(timeout: 5))
         ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
         XCTAssertNotEqual(shutter.value as? String, "1/125")
-        try screenshot("4-ruler")
+        try screenshot("4-adjust")
 
         // One tap back, whatever the mode.
         app.buttons["Manual mode"].tap()
         app.buttons["AUTO mode"].tap()
         XCTAssertTrue(app.buttons["AUTO mode"].isSelected)
-        XCTAssertFalse(ruler.exists)
 
-        app.buttons["MORE"].tap()
-        app.buttons["GRID"].tap()
-        app.buttons["SHAPE 4:3"].tap()
-        XCTAssertTrue(app.buttons["SHAPE 1:1"].exists)
-        try screenshot("5-more")
-        app.buttons["MORE"].tap()
+        app.buttons["Grid"].tap()
+        app.buttons["Shape 4:3"].tap()
+        XCTAssertTrue(app.buttons["Shape 1:1"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertFalse(ruler.exists)
         sleep(1)
         try screenshot("5-square-grid")
         try assertLampIsSquare()
-        app.buttons["MORE"].tap()
-        app.buttons["FULL"].tap()
-        sleep(1)
-        try screenshot("5-full")
-        try assertLampIsSquare()
-        app.buttons["BODY"].tap()
-        XCTAssertFalse(app.buttons["BODY"].exists)
     }
 }

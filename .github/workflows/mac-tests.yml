@@ -53,8 +53,14 @@ jobs:
           set -o pipefail
           mkdir screenshots
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform == "iOS")][-1].identifier')
-          type=com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
-          udid=$(xcrun simctl create FilmCam "$type" "$runtime")
+          # The iPhone 8 Plus has the screen of the 7 Plus. Newer iOS versions no longer run on it: take one that does,
+          # or else an SE, which has the same shape.
+          udid=
+          for old in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.isAvailable and .platform == "iOS") | .identifier'); do
+            udid=$(xcrun simctl create FilmCam com.apple.CoreSimulator.SimDeviceType.iPhone-8-Plus "$old" 2>/dev/null) && break || udid=
+          done
+          [ -n "$udid" ] || udid=$(xcrun simctl create FilmCam com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$runtime")
+          xcrun simctl list devices | grep -B3 FilmCam | head
           xcrun simctl bootstatus "$udid" -b
           xcodebuild build-for-testing -project FilmCam.xcodeproj -scheme FilmCam -derivedDataPath build \
             -destination "id=$udid" -quiet
