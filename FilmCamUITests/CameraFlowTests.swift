@@ -28,7 +28,7 @@ final class CameraFlowTests: XCTestCase {
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         var columns = Set<Int>(), rows = Set<Int>()
         // The left part of the upper half, below the white lettering of the keys: nothing else there is pure white.
-        for y in height * 18 / 100..<height / 2 {
+        for y in height * 10 / 100..<height / 2 {
             for x in 0..<width * 2 / 5 where pixels[(y * width + x) * 4..<(y * width + x) * 4 + 3].allSatisfy({ $0 > 250 }) {
                 columns.insert(x)
                 rows.insert(y)
@@ -88,7 +88,7 @@ final class CameraFlowTests: XCTestCase {
 
         let task = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1/1'")).firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["Mode dial"].value as? String, "Shutter")
+        XCTAssertTrue(app.buttons["Shutter mode"].isSelected)
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/500")
         sleep(1)
         try screenshot("8-task")
@@ -113,7 +113,7 @@ final class CameraFlowTests: XCTestCase {
         try screenshot("91-guide")
         situation.tap()
         app.buttons["Set up camera"].tap()
-        XCTAssertTrue(app.buttons["Mode dial"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
         XCTAssertEqual(app.buttons["Change film"].value as? String, "Cine 500T")
     }
@@ -138,25 +138,36 @@ final class CameraFlowTests: XCTestCase {
         try screenshot("93-effect")
     }
 
-    func testDialWheelAndKeys() throws {
+    func testModesRulerAndMore() throws {
         let shutter = app.buttons["Shutter"]
-        XCTAssertTrue(app.buttons["Mode dial"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 10))
         expectation(for: NSPredicate(format: "value == '1/125'"), evaluatedWith: shutter)
         waitForExpectations(timeout: 5)
-        app.buttons["Mode dial"].tap()
-        XCTAssertEqual(app.buttons["Mode dial"].value as? String, "Shutter")
+        app.buttons["Shutter mode"].tap()
 
-        let wheel = app.descendants(matching: .any)["Control wheel"].firstMatch
-        wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+        let ruler = app.descendants(matching: .any)["Ruler"].firstMatch
+        XCTAssertTrue(ruler.waitForExistence(timeout: 5))
+        ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
         XCTAssertNotEqual(shutter.value as? String, "1/125")
+        try screenshot("4-ruler")
 
+        // One tap back, whatever the mode.
+        app.buttons["Manual mode"].tap()
+        app.buttons["AUTO mode"].tap()
+        XCTAssertTrue(app.buttons["AUTO mode"].isSelected)
+        XCTAssertFalse(ruler.exists)
+
+        app.buttons["MORE"].tap()
         app.buttons["GRID"].tap()
-        app.buttons["SHAPE"].tap()
-        XCTAssertTrue(app.staticTexts["1:1"].exists)
+        app.buttons["SHAPE 4:3"].tap()
+        XCTAssertTrue(app.buttons["SHAPE 1:1"].exists)
+        try screenshot("5-more")
+        app.buttons["MORE"].tap()
         sleep(1)
-        try screenshot("4-shutter-square-grid")
+        try screenshot("5-square-grid")
         try assertLampIsSquare()
+        app.buttons["MORE"].tap()
         app.buttons["FULL"].tap()
         sleep(1)
         try screenshot("5-full")
