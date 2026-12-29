@@ -125,7 +125,7 @@ final class ReviewViewController: UIViewController {
         body.add(closeButton, x: 0, y: 0, width: 90, height: 46)
         body.add(caption, x: 90, y: 0, width: 140, height: 46)
         body.add(deleteButton, x: 230, y: 0, width: 90, height: 46)
-        body.add(picture, x: 22, y: 67, width: 276, height: 364)
+        body.add(picture, x: 22, y: 63, width: 276, height: 358)
         body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
     }
 }

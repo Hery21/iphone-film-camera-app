@@ -34,7 +34,7 @@ final class ManualPageViewController: UIViewController {
         column.addArrangedSubview(DemoView(named: situation.demo))
         addText(situation.setup.summary, size: 19, bold: true, color: Paper.orange)
         addText(situation.tip)
-        addText("A starting point: adjust it with the wheel.", size: 14, color: Paper.pencil)
+        addText("A starting point: adjust it with the ruler.", size: 14, color: Paper.pencil)
         button.setTitle("Set up camera", for: .normal)
     }
 

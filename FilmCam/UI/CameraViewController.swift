@@ -30,6 +30,10 @@ final class CameraViewController: UIViewController {
     private var position = AVCaptureDevice.Position.back
     private var zoom: CGFloat = 1
     private var controls = CameraControls()
+    /// Whether the ruler is open.
+    private var isAdjusting = false {
+        didSet { showControls() }
+    }
     private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
     private var meterError: Float = 0
     private var biasAtPanStart: Float = 0
@@ -46,22 +50,25 @@ final class CameraViewController: UIViewController {
 
     private let body = CameraBody(artwork: "body")
     private let preview = PreviewView()
-    private let dial = ModeDial()
+    private let modeSwitch = ModeSwitch()
     private let display = StatusDisplay()
-    private let wheel = ControlWheel()
+    private let ruler = Ruler()
+    /// Timer, shape, grid and full screen, behind MORE.
+    private let morePanel = UIView()
     /// Behind the picture when it covers the top plate.
     private let cover = UIView()
     private let reticle = UIView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))
     private let status = Theme.label(15)
     private let countdownLabel = Theme.label(120)
 
-    private lazy var flashKey = Theme.button("FLASH", size: 9, target: self, action: #selector(flashTapped))
-    private lazy var timerKey = Theme.button("TIMER", size: 9, target: self, action: #selector(timerTapped))
-    private lazy var shapeKey = Theme.button("SHAPE", size: 9, target: self, action: #selector(shapeTapped))
-    private lazy var gridKey = Theme.button("GRID", size: 9, target: self, action: #selector(gridTapped))
-    private lazy var flipKey = Theme.button("FLIP", size: 9, target: self, action: #selector(flipTapped))
-    private lazy var fullKey = Theme.button("FULL", size: 9, target: self, action: #selector(fullTapped))
-    private lazy var learnKey = Theme.button("LEARN", size: 9, target: self, action: #selector(learnTapped))
+    private lazy var flashKey = Theme.button("FLASH", size: 14, target: self, action: #selector(flashTapped))
+    private lazy var timerKey = Theme.button("TIMER", size: 15, target: self, action: #selector(timerTapped))
+    private lazy var shapeKey = Theme.button("SHAPE", size: 15, target: self, action: #selector(shapeTapped))
+    private lazy var gridKey = Theme.button("GRID", size: 15, target: self, action: #selector(gridTapped))
+    private lazy var flipKey = Theme.button("FLIP", size: 14, target: self, action: #selector(flipTapped))
+    private lazy var fullKey = Theme.button("FULL", size: 15, target: self, action: #selector(fullTapped))
+    private lazy var moreKey = Theme.button("MORE", size: 14, target: self, action: #selector(moreTapped))
+    private lazy var learnKey = Theme.button("LEARN", size: 14, target: self, action: #selector(learnTapped))
     /// The task of the current lesson, at the foot of the picture. A tap opens the lesson.
     private lazy var taskButton = Theme.button("", size: 13, target: self, action: #selector(taskTapped))
     private lazy var stopLessonButton = Theme.button("END", size: 11, target: self, action: #selector(stopLesson))
@@ -93,11 +100,27 @@ final class CameraViewController: UIViewController {
             self.settings.toggleFavorite(name)
             self.lookPicker.show(settings: self.settings)
         }
-        display.onTap = { [weak self] setting in self?.change { $0.tap(setting) } }
-        wheel.onTurn = { [weak self] amount in
-            guard let self = self, let limits = self.capabilities?.exposure else { return }
-            self.change { $0.turnWheel(by: amount, metered: self.metered, limits: limits) }
+        modeSwitch.onSelect = { [weak self] mode in
+            guard let self = self else { return }
+            self.change { $0.select(mode, metered: self.metered) }
+            self.isAdjusting = mode != .auto
         }
+        display.onTap = { [weak self] setting in
+            guard let self = self else { return }
+            self.change { $0.select(setting) }
+            // An automatic value cannot be changed: nothing opens.
+            self.isAdjusting = self.controls.selected == setting
+        }
+        ruler.onDrag = { [weak self] amount in
+            guard let self = self, let limits = self.capabilities?.exposure else { return }
+            self.change { $0.adjust(by: amount, metered: self.metered, limits: limits) }
+        }
+        ruler.onAutomatic = { [weak self] in
+            guard let self = self else { return }
+            self.change { $0.reset(metered: self.metered) }
+            self.isAdjusting = false
+        }
+        ruler.onDone = { [weak self] in self?.isAdjusting = false }
         showLooks()
         showSettings()
         showTask()
@@ -163,6 +186,7 @@ final class CameraViewController: UIViewController {
                 self.capabilities = capabilities
                 self.zoom = 1
                 self.controls = CameraControls()
+                self.isAdjusting = false
                 self.reticle.isHidden = true
                 self.isLocked = false
                 self.showControls()
@@ -175,7 +199,7 @@ final class CameraViewController: UIViewController {
         }
     }
 
-    /// Changes the dial, the wheel or the brightness, and tells the camera.
+    /// Changes the mode, a value or the brightness, and tells the camera.
     private func change(_ body: (inout CameraControls) -> Void) {
         let old = controls
         body(&controls)
@@ -240,12 +264,21 @@ final class CameraViewController: UIViewController {
         configureCamera()
     }
 
-    @objc private func dialTapped() { change { $0.turnDial(metered: metered) } }
+    @objc private func moreTapped() {
+        morePanel.isHidden.toggle()
+        moreKey.isSelected = !morePanel.isHidden
+    }
 
-    @objc private func filmTapped() { lookPicker.isHidden.toggle() }
+    @objc private func filmTapped() {
+        lookPicker.isHidden.toggle()
+        morePanel.isHidden = true
+        moreKey.isSelected = false
+    }
 
     /// The picture over the whole width, or inside the camera body.
     @objc private func fullTapped() {
+        morePanel.isHidden = true
+        moreKey.isSelected = false
         cover.isHidden.toggle()
         bodyButton.isHidden = cover.isHidden
         reticle.isHidden = true
@@ -377,7 +410,10 @@ final class CameraViewController: UIViewController {
 
     private func showSettings() {
         flashKey.isSelected = settings.flash != .off
+        flashKey.setTitle(["off": "FLASH", "auto": "FLASH A", "on": "FLASH ON"][settings.flash.rawValue], for: .normal)
         timerKey.isSelected = settings.timer != .off
+        timerKey.setTitle(settings.timer == .off ? "TIMER" : "TIMER \(settings.timer.rawValue) s", for: .normal)
+        shapeKey.setTitle("SHAPE \(settings.aspect.rawValue)", for: .normal)
         gridKey.isSelected = settings.showsGrid
         filmButton.setImage(UIImage(named: settings.look.name), for: .normal)
         filmButton.accessibilityValue = settings.look.name
@@ -388,11 +424,11 @@ final class CameraViewController: UIViewController {
     }
 
     private func showControls() {
-        dial.show(controls.mode)
-        var options = [settings.aspect.rawValue]
-        if settings.timer != .off { options.insert("\(settings.timer.rawValue)s", at: 0) }
-        if settings.flash != .off { options.insert(settings.flash == .on ? "FL" : "FL:A", at: 0) }
-        display.show(controls, metered: metered, error: meterError, options: options.joined(separator: " "))
+        modeSwitch.show(controls.mode)
+        let value = display.show(controls, metered: metered, error: meterError, isAdjusting: isAdjusting)
+        ruler.isHidden = !isAdjusting
+        guard isAdjusting, let limits = capabilities?.exposure else { return }
+        ruler.show(position: controls.position(metered: metered, limits: limits), value: value)
     }
 
     private func updateThumbnail() {
@@ -409,21 +445,16 @@ final class CameraViewController: UIViewController {
     /// Positions are those of the artwork, art/camera.html.
     private func layOut() {
         view.addSubview(body)
-        dial.addTarget(self, action: #selector(dialTapped), for: .touchUpInside)
-        body.add(dial, x: 10, y: 10, width: 76, height: 76)
-        body.add(display, x: 98, y: 9, width: 212, height: 48)
-        for (index, key) in [flashKey, timerKey, shapeKey, gridKey, flipKey, fullKey,
-                                      learnKey].enumerated() {
-            // The lettering stands below the drawn button; both can be touched.
-            key.contentVerticalAlignment = .bottom
-            key.contentEdgeInsets.bottom = 2
-            body.add(key, x: 94 + 31.6 * CGFloat(index), y: 58, width: 31.6, height: 36)
+        for (key, x) in [(flashKey, 8), (flipKey, 76), (moreKey, 182), (learnKey, 250)] {
+            // Taller than the drawn key, to be easy to hit.
+            body.add(key, x: CGFloat(x), y: 0, width: 62, height: 42)
         }
-        body.add(wheel, x: 17, y: 468, width: 286, height: 18)
+        body.add(display, x: 10, y: 43, width: 300, height: 36)
+        body.add(modeSwitch, x: 17, y: 430, width: 286, height: 40)
 
         cover.backgroundColor = .black
         cover.isHidden = true
-        body.add(cover, x: 0, y: 0, width: 320, height: 465)
+        body.add(cover, x: 0, y: 0, width: 320, height: 424)
         body.addSubview(preview)
         placePreview()
         bodyButton.isHidden = true
@@ -437,36 +468,46 @@ final class CameraViewController: UIViewController {
         thumbnail.layer.cornerRadius = 6
         thumbnail.accessibilityLabel = "Last photo"
         thumbnail.isEnabled = false
-        body.add(thumbnail, x: 18, y: 495, width: 56, height: 56)
+        body.add(thumbnail, x: 18, y: 500, width: 56, height: 56)
         filmButton.accessibilityLabel = "Change film"
-        body.add(filmButton, x: 245, y: 494, width: 58, height: 58)
+        filmButton.imageView?.contentMode = .scaleAspectFit
+        body.add(filmButton, x: 245, y: 499, width: 58, height: 58)
         shutterButton.setImage(UIImage(named: "shutter"), for: .normal)
         shutterButton.accessibilityLabel = "Take photo"
         shutterButton.isEnabled = false
-        body.add(shutterButton, x: 124, y: 487, width: 72, height: 72)
+        body.add(shutterButton, x: 124, y: 492, width: 72, height: 72)
 
         reticle.layer.borderColor = Theme.accent.cgColor
         reticle.layer.borderWidth = 1
         reticle.isHidden = true
         reticle.isUserInteractionEnabled = false
         preview.addSubview(reticle)
-        body.add(status, x: 40, y: 112, width: 240, height: 60)
-        body.add(countdownLabel, x: 40, y: 200, width: 240, height: 160)
+        body.add(status, x: 40, y: 140, width: 240, height: 60)
+        body.add(countdownLabel, x: 40, y: 180, width: 240, height: 160)
         taskButton.titleLabel?.numberOfLines = 2
         taskButton.contentHorizontalAlignment = .left
         taskButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 48)
         taskButton.backgroundColor = UIColor(white: 0, alpha: 0.7)
-        body.add(taskButton, x: 22, y: 415, width: 276, height: 42)
+        body.add(taskButton, x: 22, y: 92, width: 276, height: 42)
         stopLessonButton.setTitleColor(Theme.accent, for: .normal)
         stopLessonButton.accessibilityLabel = "End lesson"
-        body.add(stopLessonButton, x: 254, y: 415, width: 44, height: 42)
+        body.add(stopLessonButton, x: 254, y: 92, width: 44, height: 42)
+        ruler.isHidden = true
+        body.add(ruler, x: 22, y: 362, width: 276, height: 56)
+        morePanel.backgroundColor = UIColor(white: 0, alpha: 0.8)
+        morePanel.layer.cornerRadius = 8
+        morePanel.isHidden = true
+        for (index, key) in [timerKey, shapeKey, gridKey, fullKey].enumerated() {
+            morePanel.add(key, x: CGFloat(index % 2) * 136 + 4, y: CGFloat(index / 2) * 52 + 4, width: 132, height: 48)
+        }
+        body.add(morePanel, x: 22, y: 140, width: 276, height: 108)
         lookPicker.isHidden = true
         body.add(lookPicker, x: 0, y: 568 - LookPicker.height, width: 320, height: LookPicker.height)
     }
 
     private func placePreview() {
-        preview.frame = cover.isHidden ? CGRect(x: 22, y: 108, width: 276, height: 349)
-            : CGRect(x: 0, y: 0, width: 320, height: 465)
+        preview.frame = cover.isHidden ? CGRect(x: 22, y: 92, width: 276, height: 326)
+            : CGRect(x: 0, y: 0, width: 320, height: 424)
     }
 }
 

@@ -23,136 +23,160 @@ final class CameraBody: UIImageView {
     }
 }
 
-/// AUTO, S, ISO and M. A tap turns it a quarter.
-final class ModeDial: UIControl {
+/// AUTO, S, ISO and M side by side: each is one tap away.
+final class ModeSwitch: UIView {
 
-    private static let names = ["Automatic", "Shutter", "ISO", "Manual"]
+    var onSelect: (CameraControls.Mode) -> Void = { _ in }
 
-    private let disc = UIImageView(image: UIImage(named: "disc"))
+    private static let titles = ["AUTO", "S", "ISO", "M"]
+    private static let names = ["AUTO mode", "Shutter mode", "ISO mode", "Manual mode"]
+    /// The width of one position, as drawn in the artwork.
+    private static let step: CGFloat = 286.0 / 4
+
+    private let chip = UIImageView(image: UIImage(named: "chip"))
+    private lazy var buttons = CameraControls.Mode.allCases.map { _ in UIButton(type: .custom) }
 
     init() {
         super.init(frame: .zero)
-        add(disc, x: 6, y: 6, width: 64, height: 64)
-        add(UIImageView(image: UIImage(named: "cap")), x: 25, y: 25, width: 26, height: 26)
-        isAccessibilityElement = true
-        accessibilityTraits = .button
-        accessibilityLabel = "Mode dial"
+        add(chip, x: 2, y: 3, width: 68, height: 34)
+        for (index, button) in buttons.enumerated() {
+            button.setTitle(ModeSwitch.titles[index], for: .normal)
+            button.titleLabel?.font = Theme.engraved(17)
+            button.accessibilityLabel = ModeSwitch.names[index]
+            button.addTarget(self, action: #selector(tapped), for: .touchUpInside)
+            add(button, x: CGFloat(index) * ModeSwitch.step, y: 0, width: ModeSwitch.step, height: 40)
+        }
         show(.auto)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(_ mode: CameraControls.Mode) {
-        accessibilityValue = ModeDial.names[mode.rawValue]
-        let turn = CGAffineTransform(rotationAngle: -.pi / 2 * CGFloat(mode.rawValue))
-        guard disc.transform != turn else { return }
-        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0,
-                       options: .allowUserInteraction, animations: { self.disc.transform = turn })
+        for (index, button) in buttons.enumerated() {
+            let isSelected = index == mode.rawValue
+            button.setTitleColor(isSelected ? Theme.ink : .white, for: .normal)
+            button.isSelected = isSelected
+        }
+        let x = 2 + CGFloat(mode.rawValue) * ModeSwitch.step
+        guard chip.frame.minX != x else { return }
+        UIView.animate(withDuration: 0.2) { self.chip.frame.origin.x = x }
+    }
+
+    @objc private func tapped(_ button: UIButton) {
+        if let mode = buttons.firstIndex(of: button).flatMap(CameraControls.Mode.init(rawValue:)) { onSelect(mode) }
     }
 }
 
-/// The ridged wheel. Reports how far it was turned, as a fraction of a setting's range.
-final class ControlWheel: UIControl {
+/// The scale that changes the selected setting: drag along it. It lies over the foot of the picture while in use.
+final class Ruler: UIView {
 
-    var onTurn: (Double) -> Void = { _ in }
+    /// How far the finger moved, as a fraction of the setting's range.
+    var onDrag: (Double) -> Void = { _ in }
+    var onAutomatic: () -> Void = {}
+    var onDone: () -> Void = {}
 
-    /// Finger travel, in points, for a whole range.
-    private static let travel = 420.0
-    /// The artwork repeats after 7 points.
-    private static let ridge: CGFloat = 7
-
-    private let ridges = UIView()
-    private var turned: CGFloat = 0
+    private let scale = UIControl()
+    private let needle = UIView()
 
     init() {
         super.init(frame: .zero)
-        let strip = UIView()
-        strip.clipsToBounds = true
-        strip.layer.cornerRadius = 4
-        strip.isUserInteractionEnabled = false
-        ridges.backgroundColor = UIImage(named: "ridges").map(UIColor.init(patternImage:))
-        strip.add(ridges, x: -ControlWheel.ridge, y: 0, width: 286 + 2 * ControlWheel.ridge, height: 18)
-        add(strip, x: 0, y: 0, width: 286, height: 18)
-        add(UIImageView(image: UIImage(named: "wheel")), x: 0, y: 0, width: 286, height: 18)
-        isAccessibilityElement = true
-        accessibilityTraits = .adjustable
-        accessibilityLabel = "Control wheel"
+        backgroundColor = UIColor(white: 0, alpha: 0.7)
+        layer.cornerRadius = 8
+
+        let automatic = Theme.button("AUTO", size: 14, target: self, action: #selector(automaticTapped))
+        automatic.setTitleColor(Theme.accent, for: .normal)
+        add(automatic, x: 0, y: 0, width: 58, height: 56)
+        let done = Theme.button("✓", size: 22, target: self, action: #selector(doneTapped))
+        done.accessibilityLabel = "Done"
+        add(done, x: 228, y: 0, width: 48, height: 56)
+
+        let ticks = CAShapeLayer()
+        let path = UIBezierPath()
+        for index in 0...40 {
+            let x = CGFloat(index) * 4 + 4
+            path.move(to: CGPoint(x: x, y: index % 5 == 0 ? 14 : 22))
+            path.addLine(to: CGPoint(x: x, y: 40))
+        }
+        ticks.path = path.cgPath
+        ticks.strokeColor = UIColor(white: 1, alpha: 0.7).cgColor
+        ticks.lineWidth = 1
+        scale.layer.addSublayer(ticks)
+        needle.backgroundColor = Theme.accent
+        needle.isUserInteractionEnabled = false
+        scale.add(needle, x: 82, y: 6, width: 4, height: 44)
+        scale.addTarget(self, action: #selector(dragged), for: [.touchDragInside, .touchDragOutside])
+        scale.isAccessibilityElement = true
+        scale.accessibilityTraits = .adjustable
+        scale.accessibilityLabel = "Ruler"
+        add(scale, x: 58, y: 0, width: 168, height: 56)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// The wheel is thin; its touch area is not.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        return bounds.insetBy(dx: 0, dy: -13).contains(point)
+    /// `position` 0...1, `value` for VoiceOver.
+    func show(position: Double, value: String) {
+        needle.frame.origin.x = 2 + CGFloat(position) * 160
+        scale.accessibilityValue = value
     }
 
-    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        let distance = touch.location(in: self).x - touch.previousLocation(in: self).x
-        turned = (turned + distance).truncatingRemainder(dividingBy: ControlWheel.ridge)
-        ridges.transform = CGAffineTransform(translationX: turned, y: 0)
-        onTurn(Double(distance) / ControlWheel.travel)
-        return true
+    @objc private func dragged(_ control: UIControl, event: UIEvent) {
+        guard let touch = event.touches(for: control)?.first else { return }
+        let distance = touch.location(in: control).x - touch.previousLocation(in: control).x
+        onDrag(Double(distance) / 160)
     }
 
-    override func accessibilityIncrement() { onTurn(0.05) }
-    override func accessibilityDecrement() { onTurn(-0.05) }
+    @objc private func automaticTapped() { onAutomatic() }
+    @objc private func doneTapped() { onDone() }
 }
 
-/// The display on the top plate. Tap a value to hand it to the wheel.
+/// The display on the camera's top. Tap a value to change it with the ruler.
 final class StatusDisplay: UIView {
 
     var onTap: (CameraControls.Setting) -> Void = { _ in }
 
     private let settings: [CameraControls.Setting] = [.shutter, .iso, .brightness, .whiteBalance, .focus]
     private lazy var buttons = settings.map { _ in UIButton(type: .custom) }
-    private let options = UILabel()
 
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
         layer.cornerRadius = 4
         for (index, button) in buttons.enumerated() {
-            button.titleLabel?.font = UIFont(name: "Menlo-Bold", size: index == 0 ? 15 : 11)
+            button.titleLabel?.font = UIFont(name: "Menlo-Bold", size: 12)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.titleLabel?.minimumScaleFactor = 0.7
             button.addTarget(self, action: #selector(tapped), for: .touchUpInside)
-            place(button, at: index)
+            add(button, x: CGFloat(index) * 60, y: 0, width: 60, height: 36)
         }
         for (button, name) in zip(buttons, ["Shutter", "ISO", "Brightness", "White balance", "Focus"]) {
             button.accessibilityLabel = name
         }
-        options.font = UIFont(name: "Menlo-Bold", size: 9)
-        options.textColor = Theme.ink
-        options.textAlignment = .center
-        options.adjustsFontSizeToFitWidth = true
-        place(options, at: 5)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// Three columns, two rows.
-    private func place(_ view: UIView, at index: Int) {
-        let isTop = index < 3
-        add(view, x: CGFloat(index % 3) * 212 / 3, y: isTop ? 0 : 26, width: 212 / 3, height: isTop ? 26 : 22)
-    }
-
-    func show(_ controls: CameraControls, metered: Exposure, error: Float, options text: String) {
+    /// - Parameter isAdjusting: whether the ruler is open, for the selected value.
+    /// - Returns: the text of the selected value.
+    @discardableResult
+    func show(_ controls: CameraControls, metered: Exposure, error: Float, isAdjusting: Bool) -> String {
         let manual = controls.manual
         let values = [
             ExposureMath.shutterLabel(manual.shutter ?? metered.seconds),
             "ISO\(Int((manual.iso ?? metered.iso).rounded()))",
-            ExposureControl.meter(controls.mode == .manual ? error : controls.bias),
+            controls.mode == .manual ? ExposureControl.meter(error) : ExposureControl.biasLabel(controls.bias),
             manual.kelvin.map { "\(Int($0 / 50) * 50)K" } ?? "WB AUTO",
             manual.focus.map { String(format: "MF %.2f", $0) } ?? "AF"
         ]
+        var chosen = ""
         for (index, button) in buttons.enumerated() {
             let isSelected = settings[index] == controls.selected
+            if isSelected { chosen = values[index] }
             button.setTitle(values[index], for: .normal)
-            button.setTitleColor(isSelected ? Theme.lcd : Theme.ink, for: .normal)
-            button.backgroundColor = isSelected ? Theme.ink : .clear
+            button.setTitleColor(isSelected && isAdjusting ? Theme.lcd : Theme.ink, for: .normal)
+            button.backgroundColor = isSelected && isAdjusting ? Theme.ink : .clear
             button.accessibilityValue = values[index]
         }
-        options.text = text
+        return chosen
     }
 
     @objc private func tapped(_ button: UIButton) {

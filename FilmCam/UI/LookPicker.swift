@@ -4,7 +4,7 @@ import UIKit
 /// The film drawer: a canister for each look, and a strength slider. Hold a canister to make it a favourite.
 final class LookPicker: UIView {
 
-    static let height: CGFloat = 116
+    static let height: CGFloat = 132
 
     var onChange: (_ name: String, _ strength: Double) -> Void = { _, _ in }
     var onToggleFavorite: (_ name: String) -> Void = { _ in }
@@ -20,7 +20,7 @@ final class LookPicker: UIView {
     init(button: UIButton) {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 43, height: 53)
+        layout.itemSize = CGSize(width: 58, height: 74)
         layout.minimumLineSpacing = 7
         layout.sectionInset = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
         list = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -33,18 +33,18 @@ final class LookPicker: UIView {
         list.delegate = self
         list.register(CanisterCell.self, forCellWithReuseIdentifier: "canister")
         list.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(held)))
-        add(list, x: 0, y: 8, width: 320, height: 57)
+        add(list, x: 0, y: 6, width: 320, height: 78)
 
         let label = Theme.label(11)
         label.text = "STRENGTH"
-        add(label, x: 12, y: 70, width: 56, height: 40)
+        add(label, x: 12, y: 86, width: 56, height: 40)
         slider.minimumTrackTintColor = Theme.accent
         slider.maximumTrackTintColor = .black
         slider.setThumbImage(UIImage(named: "fader"), for: .normal)
         slider.accessibilityLabel = "Look strength"
         slider.addTarget(self, action: #selector(strengthChanged), for: .valueChanged)
-        add(slider, x: 76, y: 70, width: 160, height: 40)
-        add(button, x: 242, y: 68, width: 72, height: 44)
+        add(slider, x: 76, y: 86, width: 160, height: 40)
+        add(button, x: 242, y: 84, width: 72, height: 44)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -99,10 +99,10 @@ private final class CanisterCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundView = UIImageView(image: UIImage(named: "slot"))
-        contentView.add(canister, x: 5, y: 5, width: 33, height: 43)
+        contentView.add(canister, x: 3, y: 4, width: 52, height: 66)
         star.text = "★"
         star.textColor = Theme.accent
-        contentView.add(star, x: 28, y: 1, width: 14, height: 14)
+        contentView.add(star, x: 43, y: 0, width: 14, height: 14)
         layer.cornerRadius = 5
         layer.borderColor = Theme.accent.cgColor
         isAccessibilityElement = true
