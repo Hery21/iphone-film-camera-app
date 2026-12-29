@@ -43,8 +43,9 @@ THEOS=~/theos-swift ./build-ipa.sh
 
 A folder of its own, because `~/theos` has the smaller toolchain without Swift that the other apps are built with.
 
-`build-ipa.sh` refuses an app that would not start on iOS 12: Apple has since moved AVAudioSession and Swift's
-Foundation to other libraries, and the linker has to be told (see `Makefile`).
+`build-ipa.sh` refuses an app that would not start on iOS 12: Apple has since moved symbols such as AVAudioSession,
+CGFloat and Swift's Foundation to other libraries, and the linker has to be told (see `Makefile` and
+`tools/moved-symbols.py`). A missed one shows in the phone's crash report as `DYLD, Symbol not found`.
 
 ## When it goes wrong
 

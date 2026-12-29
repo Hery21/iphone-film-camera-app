@@ -12,11 +12,9 @@ make FINALPACKAGE=1
 app=.theos/obj/FilmCam.app
 file "$app/FilmCam" | grep -q arm64 || { echo "FAIL: not arm64" >&2; exit 1; }
 "$bin/otool" -l "$app/FilmCam" | grep -q 'minos 12.2' || { echo "FAIL: not for iOS 12.2" >&2; exit 1; }
-# Linked to where only newer iOS has them (see Makefile): iOS 12 would refuse to start the app.
-if "$bin/nm" -m -u "$app/FilmCam" | grep -E '\$s.*10Foundation.*\(from Foundation\)|from AVFAudio'; then
-    echo "FAIL: these are elsewhere on iOS 12" >&2
-    exit 1
-fi
+# Linked to where only newer iOS has a symbol (see Makefile): iOS 12 would refuse to start the app.
+"$bin/nm" -m -u "$app/FilmCam" | python3 tools/moved-symbols.py check "$THEOS/sdks/iPhoneOS16.5.sdk" ||
+    { echo "FAIL: these are elsewhere on iOS 12" >&2; exit 1; }
 
 mkdir -p build
 rm -rf build/Payload build/FilmCam.ipa

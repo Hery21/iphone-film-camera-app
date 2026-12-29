@@ -20,18 +20,15 @@ APPLICATION_NAME := FilmCam
 FilmCam_FILES := $(wildcard FilmCam/*/*.swift)
 FilmCam_RESOURCE_DIRS := Resources
 FilmCam_SWIFTFLAGS = -I$(THEOS_OBJ_DIR)
-# Newer iOS moved AVAudioSession and Swift's Foundation into other libraries. Theos's linker does not know where iOS 12
-# has them, and the app would not start. LLVM's does, with a stub for Foundation.
-STUB := $(THEOS_BUILD_DIR)/build/libswiftFoundation.tbd
-FilmCam_LDFLAGS = -fuse-ld=$(THEOS)/toolchain/linux/iphone/bin/ld64.lld -mlinker-version=711 \
+# Newer iOS moved many symbols (AVAudioSession, CGFloat, Swift's Foundation) into other libraries. Theos's linker does
+# not know where iOS 12 has them, and the app would not start. LLVM's linker, with stubs that say where, does.
+SDK_PATH := $(THEOS)/sdks/iPhoneOS16.5.sdk
+STUBS := $(shell python3 tools/moved-symbols.py stubs $(SDK_PATH) build/stubs)
+FilmCam_LDFLAGS = -fuse-ld=$(THEOS)/toolchain/linux/iphone/bin/ld64.lld -mlinker-version=711 -Wl,-dead_strip_dylibs \
 	$(THEOS_OBJ_DIR)/FilmCamFilters.a $(THEOS_OBJ_DIR)/FilmCamCore.a
+
 # The one place before Theos's own "-framework Foundation": the first library that has a symbol wins.
-_THEOS_INTERNAL_LDFLAGS += $(if $(filter FilmCam,$(THEOS_CURRENT_INSTANCE)),$(STUB))
+_THEOS_INTERNAL_LDFLAGS += $(if $(filter FilmCam,$(THEOS_CURRENT_INSTANCE)),$(STUBS))
 
 include $(THEOS_MAKE_PATH)/library.mk
 include $(THEOS_MAKE_PATH)/application.mk
-
-before-all:: $(STUB)
-$(STUB): tools/swift-foundation-stub.sh
-	@mkdir -p $(@D)
-	@tools/swift-foundation-stub.sh $(THEOS)/sdks/iPhoneOS16.5.sdk > $@
