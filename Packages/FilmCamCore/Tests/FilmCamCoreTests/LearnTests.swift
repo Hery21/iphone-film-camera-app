@@ -160,7 +160,7 @@ final class LearnTests: XCTestCase {
 
     func testSetupTurnsTheDialAndFixesTheValue() {
         var controls = CameraControls()
-        controls.tap(.focus)
+        controls.select(.focus)
         controls.setUp(CameraSetup(mode: .shutter, shutter: 1.0 / 500, bias: -0.7),
                        metered: Exposure(seconds: 1.0 / 60, iso: 200))
         XCTAssertEqual(controls.mode, .shutter)

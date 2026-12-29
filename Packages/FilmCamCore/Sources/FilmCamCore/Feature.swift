@@ -17,32 +17,32 @@ public struct Feature {
 
     public static let all = [
         Feature("Brightness", demo: "brightness",
-                "In AUTO, turn the wheel or drag up and down on the picture. Each step is twice or half the light. "
+                "In AUTO, tap EV and move the ruler, or drag up and down on the picture. Each step is twice or half the light. "
                     + "Too bright and the sky turns white for good; too dark and the shadows close."),
         Feature("Shutter", demo: "shutter",
-                "Dial on S, then the wheel. A short time freezes movement, a long one blurs it. Short times need "
+                "Tap S, then move the ruler. A short time freezes movement, a long one blurs it. Short times need "
                     + "much light."),
         Feature("ISO", demo: "iso",
-                "Dial on ISO, then the wheel. Higher ISO makes dark places bright enough, at the price of grain "
+                "Tap ISO, then move the ruler. Higher ISO makes dark places bright enough, at the price of grain "
                     + "and weaker colours."),
         Feature("Shutter and ISO together", demo: "triangle",
-                "Dial on M. Half the time with twice the ISO is equally bright, but it looks different: grainy and "
+                "Tap M. Half the time with twice the ISO is equally bright, but it looks different: grainy and "
                     + "sharp, or clean and blurred."),
         Feature("White balance", demo: "balance",
-                "Tap WB on the display, then the wheel. Low numbers cool the picture, high ones warm it. Tap again "
-                    + "for automatic."),
+                "Tap WB on the display, then the ruler. Low numbers cool the picture, high ones warm it. AUTO on the ruler "
+                    + "makes it automatic."),
         Feature("Focus", demo: "focus",
                 "Tap the picture where it should be sharp. Hold to lock. Or tap AF on the display and use the "
-                    + "wheel. The blur is strongest when something is very close."),
+                    + "ruler. The blur is strongest when something is very close."),
         Feature("Zoom", demo: "zoom",
                 "Pinch the picture. This phone has one lens, so zoom only cuts out the middle and enlarges it. "
                     + "Walking closer is better."),
         Feature("Flash", demo: "flash",
                 "The FLASH key: off, automatic, on. It reaches two or three metres; what is behind stays dark."),
         Feature("Shape", demo: "shape",
-                "The SHAPE key. 4:3 uses the whole sensor, 1:1 suits calm, centred pictures, 16:9 looks like a film."),
+                "SHAPE, under MORE. 4:3 uses the whole sensor, 1:1 suits calm, centred pictures, 16:9 looks like a film."),
         Feature("Grid and level", demo: "level",
-                "The GRID key. Put things on the lines. The line in the middle follows the horizon and lights up "
+                "GRID, under MORE. Put things on the lines. The line in the middle follows the horizon and lights up "
                     + "when the phone is straight."),
         Feature("Film", demo: "film",
                 "The canister at the lower right. Each film has its own colours, contrast and grain. You can still "

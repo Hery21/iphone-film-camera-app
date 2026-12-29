@@ -30,10 +30,10 @@ public struct ManualControls: Equatable {
     public var fixesExposure: Bool { return shutter != nil || iso != nil }
 }
 
-/// The mode dial, the control wheel, and the display that says what the wheel turns.
+/// The mode, the setting that the ruler changes, and what has been fixed by hand.
 public struct CameraControls: Equatable {
 
-    /// In the order they stand on the dial.
+    /// In the order they stand on the switch.
     public enum Mode: Int, Codable, CaseIterable {
         case auto, shutter, iso, manual
     }
@@ -45,7 +45,7 @@ public struct CameraControls: Equatable {
     private static let kelvin: ClosedRange<Float> = 2500...10000
 
     public private(set) var mode = Mode.auto
-    /// What the wheel turns.
+    /// What the ruler changes.
     public private(set) var selected = Setting.brightness
     public private(set) var manual = ManualControls()
     /// Stops brighter or darker than metered. Always 0 in manual, where there is nothing to correct.
@@ -55,63 +55,82 @@ public struct CameraControls: Equatable {
 
     public init() {}
 
-    /// To the next mode. What it fixes starts at the current exposure, so the picture does not jump.
-    public mutating func turnDial(metered: Exposure) {
-        mode = mode.next
-        manual.shutter = mode == .shutter || mode == .manual ? metered.seconds : nil
-        manual.iso = mode == .iso || mode == .manual ? metered.iso : nil
-        if mode == .manual { bias = 0 }
+    /// What the mode fixes starts at the current exposure, so the picture does not jump.
+    public mutating func select(_ new: Mode, metered: Exposure) {
+        if new != mode {
+            mode = new
+            manual.shutter = mode == .shutter || mode == .manual ? metered.seconds : nil
+            manual.iso = mode == .iso || mode == .manual ? metered.iso : nil
+            if mode == .manual { bias = 0 }
+        }
         selected = settingOfMode
     }
 
-    /// A tap on the display: hands the setting to the wheel. White balance and focus become manual with that, and
-    /// automatic again with a second tap.
-    public mutating func tap(_ setting: Setting) {
+    /// A tap on the display: hands the setting to the ruler. White balance and focus become manual with that.
+    public mutating func select(_ setting: Setting) {
         switch setting {
         case .shutter: if manual.shutter == nil { return }
         case .iso: if manual.iso == nil { return }
         case .brightness: if mode == .manual { return }
-        case .whiteBalance:
-            if selected == setting {
-                manual.kelvin = nil
-                selected = settingOfMode
-                return
-            }
-            manual.kelvin = manual.kelvin ?? 5500
-        case .focus:
-            if selected == setting {
-                manual.focus = nil
-                selected = settingOfMode
-                return
-            }
-            manual.focus = manual.focus ?? 0.8
+        case .whiteBalance: manual.kelvin = manual.kelvin ?? 5500
+        case .focus: manual.focus = manual.focus ?? 0.8
         }
         selected = setting
     }
 
-    /// `amount` is a fraction of the setting's whole range.
-    public mutating func turnWheel(by amount: Double, metered: Exposure, limits: ExposureLimits) {
-        func turned(_ value: Double, in range: ClosedRange<Double>) -> Double {
-            let position = ExposureMath.logSlider(value: value, lo: range.lowerBound, hi: range.upperBound)
-            return ExposureMath.logValue(slider: position + amount, lo: range.lowerBound, hi: range.upperBound)
+    /// Makes the selected setting automatic again.
+    public mutating func reset(metered: Exposure) {
+        switch selected {
+        case .shutter, .iso: select(Mode.auto, metered: metered)
+        case .brightness: bias = 0
+        case .whiteBalance:
+            manual.kelvin = nil
+            selected = settingOfMode
+        case .focus:
+            manual.focus = nil
+            selected = settingOfMode
         }
-        func turned(_ value: Float, in range: ClosedRange<Float>) -> Float {
-            let moved = value + Float(amount) * (range.upperBound - range.lowerBound)
-            return min(max(moved, range.lowerBound), range.upperBound)
+    }
+
+    /// `amount` is a fraction of the setting's whole range.
+    public mutating func adjust(by amount: Double, metered: Exposure, limits: ExposureLimits) {
+        let position = ExposureMath.clamp(self.position(metered: metered, limits: limits) + amount, 0, 1)
+        func value(in range: ClosedRange<Double>) -> Double {
+            return ExposureMath.logValue(slider: position, lo: range.lowerBound, hi: range.upperBound)
+        }
+        func value(in range: ClosedRange<Float>) -> Float {
+            return range.lowerBound + Float(position) * (range.upperBound - range.lowerBound)
         }
         switch selected {
-        case .shutter: manual.shutter = turned(manual.shutter ?? metered.seconds, in: limits.shutter)
-        case .iso: manual.iso = turned(manual.iso ?? metered.iso, in: limits.iso)
-        case .brightness: bias = turned(bias, in: -2...2)
-        case .whiteBalance: manual.kelvin = manual.kelvin.map { turned($0, in: CameraControls.kelvin) }
-        case .focus: manual.focus = manual.focus.map { turned($0, in: 0...1) }
+        case .shutter: manual.shutter = value(in: limits.shutter)
+        case .iso: manual.iso = value(in: limits.iso)
+        case .brightness: bias = value(in: -2...2)
+        case .whiteBalance: manual.kelvin = value(in: CameraControls.kelvin)
+        case .focus: manual.focus = value(in: 0...1)
+        }
+    }
+
+    /// Where the selected setting stands in its range, 0...1.
+    public func position(metered: Exposure, limits: ExposureLimits) -> Double {
+        func position(of value: Double, in range: ClosedRange<Double>) -> Double {
+            return ExposureMath.logSlider(value: value, lo: range.lowerBound, hi: range.upperBound)
+        }
+        func position(of value: Float, in range: ClosedRange<Float>) -> Double {
+            return Double((value - range.lowerBound) / (range.upperBound - range.lowerBound))
+        }
+        switch selected {
+        case .shutter: return position(of: manual.shutter ?? metered.seconds, in: limits.shutter)
+        case .iso: return position(of: manual.iso ?? metered.iso, in: limits.iso)
+        case .brightness: return position(of: bias, in: -2...2)
+        case .whiteBalance: return position(of: manual.kelvin ?? 5500, in: CameraControls.kelvin)
+        case .focus: return position(of: manual.focus ?? 0.8, in: 0...1)
         }
     }
 
     /// Starts over with `setup`. What its mode fixes without a value starts at the metered exposure.
     public mutating func setUp(_ setup: CameraSetup, metered: Exposure) {
         self = CameraControls()
-        while mode != setup.mode { turnDial(metered: metered) }
+        select(setup.mode, metered: metered)
         if let shutter = setup.shutter { manual.shutter = shutter }
         if let iso = setup.iso { manual.iso = iso }
         bias = setup.bias

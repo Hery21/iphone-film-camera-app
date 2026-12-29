@@ -45,9 +45,9 @@ public extension Lesson {
                answer: "The middle is calm and formal, good for symmetry. Off-centre leads the eye through the picture."),
         Lesson(number: 4, level: .see, title: "Brighter or darker",
                idea: "AUTO makes every picture medium bright. Often that is not what you see or feel. In AUTO the "
-                   + "wheel changes the brightness: one step on the meter is one stop, twice or half the light.",
+                   + "ruler changes the brightness: one step on the meter is one stop, twice or half the light.",
                setup: CameraSetup(),
-               steps: [Step("Turn the wheel left to about -1") { shot, _ in abs(shot.bias + 1) <= 0.4 },
+               steps: [Step("Drag the ruler to about -1") { shot, _ in abs(shot.bias + 1) <= 0.4 },
                        Step("The same photo at 0") { shot, _ in abs(shot.bias) <= 0.3 },
                        Step("The same photo at about +1") { shot, _ in abs(shot.bias - 1) <= 0.4 }],
                question: "Which one feels like the place, and where is detail lost?",
@@ -62,7 +62,7 @@ public extension Lesson {
                        Step("The same with the window behind it")],
                question: "Which photo shows the shape best?",
                answer: "Light from the side. From behind it is the most dramatic, but the front gets dark: "
-                   + "tap the face or turn the wheel up.")
+                   + "tap the face or move the ruler up.")
     ]
 
     private static let time = [
