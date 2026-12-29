@@ -17,8 +17,9 @@ Image. No store, no dependencies.
   `tools/install-theos.sh` installs that Theos.
 - `node art/render.js`: draws the camera's parts (`art/camera.html`) and the app icon (`art/icon.html`) into `Resources`.
 - `python3 art/demos.py [name ...]`: renders the animated examples of the manual (needs numpy, scipy, Pillow).
-- `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and the UI, and has
-  `look-samples` and `screenshots` to look at; Mac runners can take long to start.
+- `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and has
+  `look-samples` to look at; Mac runners can take long to start. Its UI tests in the simulator run only when started
+  by hand: screens are checked on the phone.
 - `./deploy.sh`: signs the newest build with xtool and installs it on the USB-connected 5s, which is not jailbroken.
 
 ## Rules

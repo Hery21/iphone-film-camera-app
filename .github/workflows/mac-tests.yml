@@ -38,7 +38,9 @@ jobs:
           path: samples
 
   # A small phone, to see the tightest layout. iOS 12 itself has no simulator on these runners.
+  # Run by hand only: the screens are checked on the phone.
   simulator:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 40
     steps:

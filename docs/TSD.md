@@ -145,7 +145,7 @@ metadata (exposure, time, model) is kept in the photo.
 |---|---|---|
 | Logic tests | `swift test --package-path Packages/FilmCamCore` | Linux, CI |
 | Film look tests, samples of every look | same command | macOS (CI) |
-| UI tests with a stand-in camera, screenshots | scheme `FilmCam` | CI simulator |
+| UI tests with a stand-in camera, screenshots | scheme `FilmCam` | CI simulator, run by hand |
 | Build the `.ipa` | `./build-ipa.sh` (Theos) | Linux, CI |
 | Sign and install | `./deploy.sh` | Linux PC with the phone on USB |
 
@@ -164,5 +164,5 @@ metadata (exposure, time, model) is kept in the photo.
 |---|---|---|
 | Unit | Everything in `FilmCamCore` | Linux, CI |
 | Pixels | Each effect, metadata, orientation, crops | CI (macOS) |
-| UI | Shoot, choose a look, review, save; Pro controls | CI (simulator) |
+| UI | Shoot, choose a look, review, save; Pro controls | CI (simulator), run by hand |
 | Device | `device-checklist.md` | iPhone 5s |
