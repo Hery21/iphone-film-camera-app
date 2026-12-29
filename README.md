@@ -16,7 +16,7 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 ## What it does
 - Live film looks with a strength slider: grain, halation, light leaks, dust, date stamp
 - Tap to focus, drag for brightness, hold to lock, pinch to zoom, flash, timer, grid, 4:3 / 1:1 / 16:9, volume buttons
-- Looks and works like a camera: mode dial, control wheel, status display, film canisters
+- Looks and works like a camera: mode switch, value ruler, status display, 35mm film cartridges
 - Shutter, ISO, focus and white balance, each manual or automatic; grid with a level
 - A photography course of 20 lessons with tasks on the camera, and a field guide that sets it up for 14 situations
 - Animated examples of what every control and film effect does

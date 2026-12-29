@@ -69,8 +69,8 @@ in [device-checklist.md](device-checklist.md).
 - Done when: saved photo matches the preview look, and the preview holds 20+ fps on the 5s.
 
 ### Phase 3: Pro mode (M3)
-- [x] A camera body like a DSLR's: mode dial (AUTO, S, ISO, M), control wheel, status display, film canisters
-- [x] Shutter, ISO, focus and white balance on the wheel; full-width picture on demand
+- [x] A camera body like a DSLR's: mode switch (AUTO, S, ISO, M), value ruler, status display, film cartridges
+- [x] Shutter, ISO, focus and white balance on the ruler; full-width picture on demand
 - [x] Values clamped to `activeFormat` limits per device
 - [x] Automatic again per control
 - [x] Shutter priority and ISO priority: set one, the app adjusts the other

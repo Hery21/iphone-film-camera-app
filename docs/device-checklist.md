@@ -16,8 +16,8 @@ Add a line in the same commit as the feature it covers.
   cameras, and 1:1).
 - ☐ Drag up and down changes the brightness. Hold locks (AE/AF LOCK) and a tap unlocks.
 - ☐ Pinch zooms up to 5x, and the photo is zoomed too.
-- ☐ FULL shows the picture over the whole width, BODY brings the camera back. Tapping to focus still hits the spot.
-- ☐ FLASH off, auto and on. TIMER 3 and 10 seconds; the shutter cancels a countdown.
+- ☐ FULL (under MORE) shows the picture over the whole width, BODY brings the camera back. Tapping to focus still hits the spot.
+- ☐ FLASH off, auto and on. TIMER (under MORE) 3 and 10 seconds; the shutter cancels a countdown.
 - ☐ 4:3, 1:1 and 16:9: the photo contains exactly what the preview showed. The grid lies on the picture.
 - ☐ With GRID on, the level's line stays on the horizon however you hold the phone, and turns orange when straight.
 - ☐ Both volume buttons take a photo, no volume display appears, music keeps playing and stays at its volume.
@@ -31,11 +31,13 @@ Add a line in the same commit as the feature it covers.
 
 ## Camera body
 - ☐ The body fills the screen; nothing is cut off or misplaced, and all lettering is readable.
-- ☐ A tap turns the dial: AUTO, S, ISO, M. The picture does not jump when it turns.
-- ☐ The wheel turns smoothly under the finger and changes what is dark on the display: easy enough to hit and to aim?
-- ☐ The small keys and the display's values are easy enough to hit.
-- ☐ S or ISO: the brightness stays right when you point from dark to light. M: it changes, and the ▼ shows by how much.
-- ☐ WB from blue to orange, AF from near to far with the wheel. A second tap makes each automatic again.
+- ☐ AUTO, S, ISO and M are each one tap away, and easy to hit.
+- ☐ Choosing S, ISO or M opens the ruler; dragging along it changes the value; ✓ closes it. It does not get in the
+  way of the shutter.
+- ☐ Tapping a value on the display opens the ruler for it; AUTO on the ruler makes it automatic again.
+- ☐ MORE opens TIMER, SHAPE, GRID and FULL.
+- ☐ The film cartridges are readable, both in the drawer and in the window.
+- ☐ S or ISO: the brightness stays right when you point from dark to light. M: it changes, and the meter shows it.
 
 ## Learn
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.

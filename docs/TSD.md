@@ -19,7 +19,7 @@ FilmCam is a native iOS camera app written in Swift 5 with UIKit. It gives manua
 
 ```
 FilmCam (app)            thin: UIKit screens, AVFoundation, Photos
-  UI/       CameraViewController, CameraBody (dial, wheel, display), PreviewView, LookPicker, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
+  UI/       CameraViewController, CameraBody (mode switch, ruler, display), PreviewView, LookPicker, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
   Camera/   CameraService, DeviceCapabilities, VolumeShutter, SimulatedCamera (simulator only)
   Photos/   Darkroom
      │
@@ -40,7 +40,7 @@ Rules:
 | `Framing` | Crops for each aspect ratio, letterboxing, tap position to sensor position |
 | `ExposureMath`, `ExposureControl` | Slider scales and labels; brightness drag; shutter and ISO priority |
 | `FilmLookParams`, `ColorMatrix` | The looks, their strength, and their colour work as one matrix |
-| `CameraControls` | What the dial, the wheel and taps on the display do |
+| `CameraControls` | What the mode switch, the ruler and taps on the display do |
 | `Lessons`, `LearnProgress`, `Situation` | The course: texts, tasks and their checks, progress; the field guide |
 | `Feature` | What each control and film effect does |
 | `CameraSettings` | Everything remembered between launches, favourites |
