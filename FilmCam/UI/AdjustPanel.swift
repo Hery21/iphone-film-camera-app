@@ -4,7 +4,7 @@ import UIKit
 /// The values of the exposure, and a ruler that changes the chosen one.
 final class AdjustPanel: UIView {
 
-    static let size = CGSize(width: 370, height: 108)
+    static let size = CGSize(width: 370, height: 86)
 
     var onSetting: (CameraControls.Setting) -> Void = { _ in }
     /// How far the finger moved, as a fraction of the setting's range.
@@ -29,18 +29,18 @@ final class AdjustPanel: UIView {
             button.titleLabel?.numberOfLines = 2
             button.titleLabel?.textAlignment = .center
             button.layer.cornerRadius = 8
-            add(button, x: CGFloat(index) * 75, y: 0, width: 70, height: 46)
+            add(button, x: CGFloat(index) * 75, y: 0, width: 70, height: 40)
         }
 
         let automatic = Theme.key("Auto", dark: true, size: 14, target: self, action: #selector(automaticTapped))
         automatic.accessibilityLabel = "AUTO"
-        add(automatic, x: 0, y: 58, width: 62, height: 46)
+        add(automatic, x: 0, y: 44, width: 62, height: 42)
 
         let ticks = UIBezierPath()
         for index in 0...52 {
             let x = CGFloat(index) * AdjustPanel.travel / 52 + 20
-            ticks.move(to: CGPoint(x: x, y: index % 4 == 0 ? 9 : 16))
-            ticks.addLine(to: CGPoint(x: x, y: 37))
+            ticks.move(to: CGPoint(x: x, y: index % 4 == 0 ? 8 : 15))
+            ticks.addLine(to: CGPoint(x: x, y: 34))
         }
         let marks = CAShapeLayer()
         marks.path = ticks.cgPath
@@ -54,12 +54,12 @@ final class AdjustPanel: UIView {
         needle.layer.borderWidth = 2
         needle.layer.borderColor = Theme.ink.cgColor
         needle.isUserInteractionEnabled = false
-        scale.add(needle, x: 0, y: 2, width: 18, height: 42)
+        scale.add(needle, x: 0, y: 2, width: 18, height: 38)
         scale.addTarget(self, action: #selector(dragged), for: [.touchDragInside, .touchDragOutside])
         scale.isAccessibilityElement = true
         scale.accessibilityTraits = .adjustable
         scale.accessibilityLabel = "Ruler"
-        add(scale, x: 70, y: 58, width: AdjustPanel.travel + 40, height: 46)
+        add(scale, x: 70, y: 44, width: AdjustPanel.travel + 40, height: 42)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
