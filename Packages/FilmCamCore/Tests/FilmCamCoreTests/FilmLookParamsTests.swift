@@ -34,6 +34,14 @@ final class FilmLookParamsTests: XCTestCase {
         for name in names { XCTAssertEqual(FilmLookParams.named(name).name, name) }
     }
 
+    func testEveryFilmSaysWhatItIsFor() {
+        for preset in FilmLookParams.presets {
+            XCTAssertFalse(preset.blurb.isEmpty, preset.name)
+            XCTAssertLessThanOrEqual(preset.blurb.count, 16, preset.name)
+        }
+        XCTAssertEqual(Set(FilmLookParams.presets.map { $0.blurb }).count, FilmLookParams.presets.count)
+    }
+
     func testCodableRoundTrip() throws {
         let data = try JSONEncoder().encode(FilmLookParams.presets)
         let back = try JSONDecoder().decode([FilmLookParams].self, from: data)

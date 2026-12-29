@@ -117,6 +117,19 @@ public struct FilmLookParams: Codable, Equatable {
                        greenShadows: 0.35, grain: 0.35, halation: 0.3)
     ]
 
+    /// What the film is good for, in a few words that fit its label.
+    public var blurb: String {
+        let blurbs = [
+            "Original": "as you see it", "Warm 400": "golden days", "Faded 70s": "old memories",
+            "Cool Chrome": "cool and crisp", "Disposable 98": "parties", "Night Tungsten": "night and lamps",
+            "Sun Leak": "summer light", "Vivid Slide": "bold colour", "Mono 400": "black and white",
+            "Classic Neg": "moody streets", "Nostalgic Neg": "soft amber", "Green 200": "parks and trees",
+            "Classic Chrome": "documentary", "Vivid 100F": "landscapes", "Bleach Bypass": "harsh, grey",
+            "Pro Neg": "faces", "Gold 200": "sunny days", "Cine 500T": "city nights"
+        ]
+        return blurbs[name] ?? ""
+    }
+
     /// The preset with that name, or Original.
     public static func named(_ name: String) -> FilmLookParams {
         return presets.first { $0.name == name } ?? original
