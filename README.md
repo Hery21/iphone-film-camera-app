@@ -1,6 +1,6 @@
 # FilmCam
 
-Manual-control camera with retro film looks for iPhone. Made for the **iPhone 5s (iOS 12.5.8)**; newer iPhones should work too.
+Manual-control camera with retro film looks for iPhone. Made for the **iPhone 7 Plus** and the **iPhone 5s (iOS 12.5.8)**; newer iPhones should work too.
 
 Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 
@@ -11,12 +11,10 @@ Swift 5, UIKit, AVFoundation, Core Image. Deployment target iOS 12.2.
 
 - [docs/device-checklist.md](docs/device-checklist.md): what to try on the phone
 
-<img src="Resources/body@2x.png" width="240" alt="The camera body">
-
 ## What it does
 - Live film looks with a strength slider: grain, halation, light leaks, dust, date stamp
 - Tap to focus, drag for brightness, hold to lock, pinch to zoom, flash, timer, grid, 4:3 / 1:1 / 16:9, volume buttons
-- Looks and works like a camera: mode switch, value ruler, status display, 35mm film cartridges
+- Looks like a darkroom table: the picture as a print, a film strip showing the scene in every look
 - Shutter, ISO, focus and white balance, each manual or automatic; grid with a level
 - A photography course of 20 lessons with tasks on the camera, and a field guide that sets it up for 14 situations
 - Animated examples of what every control and film effect does

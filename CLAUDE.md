@@ -1,6 +1,6 @@
 # FilmCam
 
-A film camera app for the user's own **iPhone 5s** (A7, 1 GB RAM, iOS 12.5.8). Swift 5, UIKit, AVFoundation, Core
+A film camera app for the user's own **iPhone 5s** (A7, 1 GB RAM, iOS 12.5.8) and **iPhone 7 Plus**. Swift 5, UIKit, AVFoundation, Core
 Image. No store, no dependencies.
 
 ## Start here
@@ -15,7 +15,7 @@ Image. No store, no dependencies.
 - `swift test --package-path Packages/FilmCamCore`: tests of the logic, on Linux too. Run before every commit.
 - `THEOS=~/theos-swift ./build-ipa.sh`: builds `build/FilmCam.ipa` on Linux and checks it can start on iOS 12.
   `tools/install-theos.sh` installs that Theos.
-- `node art/render.js`: draws the camera body and icon (`art/camera.html`) into `Resources`.
+- `node art/render.js`: draws the app icon (`art/icon.html`) into `Resources`.
 - `python3 art/demos.py [name ...]`: renders the animated examples of the manual (needs numpy, scipy, Pillow).
 - `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and the UI, and has
   `look-samples` and `screenshots` to look at; Mac runners can take long to start.

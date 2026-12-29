@@ -16,8 +16,7 @@ Add a line in the same commit as the feature it covers.
   cameras, and 1:1).
 - ☐ Drag up and down changes the brightness. Hold locks (AE/AF LOCK) and a tap unlocks.
 - ☐ Pinch zooms up to 5x, and the photo is zoomed too.
-- ☐ FULL (under MORE) shows the picture over the whole width, BODY brings the camera back. Tapping to focus still hits the spot.
-- ☐ FLASH off, auto and on. TIMER (under MORE) 3 and 10 seconds; the shutter cancels a countdown.
+- ☐ FLASH off, auto and on. Timer (under Adjust) 3 and 10 seconds; the shutter cancels a countdown.
 - ☐ 4:3, 1:1 and 16:9: the photo contains exactly what the preview showed. The grid lies on the picture.
 - ☐ With GRID on, the level's line stays on the horizon however you hold the phone, and turns orange when straight.
 - ☐ Both volume buttons take a photo, no volume display appears, music keeps playing and stays at its volume.
@@ -25,19 +24,18 @@ Add a line in the same commit as the feature it covers.
 ## Film looks
 - ☐ Each look: the photo matches the preview. Grain, dust and halation may be missing in the preview if the phone is
   too slow for them; note whether that happens and how smooth it is.
-- ☐ The film window opens the drawer of canisters. Strength slider works. Holding a canister adds and removes its ★.
+- ☐ Holding a frame of the strip adds and removes its ★.
 - ☐ The date stamp shows today's date, upright, in portrait and landscape photos.
 - ☐ Look, strength, flash, timer, shape and grid are remembered after closing the app.
 
-## Camera body
-- ☐ The body fills the screen; nothing is cut off or misplaced, and all lettering is readable.
-- ☐ AUTO, S, ISO and M are each one tap away, and easy to hit.
-- ☐ Choosing S, ISO or M opens the ruler; dragging along it changes the value; ✓ closes it. It does not get in the
-  way of the shutter.
-- ☐ Tapping a value on the display opens the ruler for it; AUTO on the ruler makes it automatic again.
-- ☐ MORE opens TIMER, SHAPE, GRID and FULL.
-- ☐ The film cartridges are readable, both in the drawer and in the window.
-- ☐ S or ISO: the brightness stays right when you point from dark to light. M: it changes, and the meter shows it.
+## Screen
+- ☐ Nothing is cut off or overlapping, on the 7 Plus and on the 5s.
+- ☐ The picture has the shape chosen (4:3, 1:1, 16:9), and the photo matches it.
+- ☐ Each frame of the film strip shows the scene in its look; they update after a photo. Scrolling is smooth.
+- ☐ Tapping the film's name shows the strength slider.
+- ☐ Adjust replaces the strip with mode, values and ruler; the shutter stays free. Done closes it.
+- ☐ Flip, Timer, shape and Grid appear over the print while Adjust is open.
+- ☐ AUTO, S, ISO, M are easy to hit; dragging the ruler changes the chosen value; Auto beside it undoes that.
 
 ## Learn
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.

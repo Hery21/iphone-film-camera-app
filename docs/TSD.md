@@ -19,7 +19,7 @@ FilmCam is a native iOS camera app written in Swift 5 with UIKit. It gives manua
 
 ```
 FilmCam (app)            thin: UIKit screens, AVFoundation, Photos
-  UI/       CameraViewController, CameraBody (mode switch, ruler, display), PreviewView, LookPicker, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
+  UI/       CameraViewController, PaperView, PreviewView, FilmStrip, AdjustPanel, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
   Camera/   CameraService, DeviceCapabilities, VolumeShutter, SimulatedCamera (simulator only)
   Photos/   Darkroom
      │
@@ -54,7 +54,7 @@ Rules:
 | `CameraService` | Session, capture, focus, zoom and manual controls, on one serial queue |
 | `Darkroom` | Keeps the original, develops it and saves to Photos, on its own serial queue |
 | `VolumeShutter` | Volume buttons. iOS 12 has no API: it watches the volume and puts it back |
-| `CameraBody` | The drawn camera. All positions are on the 5s's 320 x 568; other phones scale the whole body |
+| `PaperView` | The screen's sheet. All positions are on the 7 Plus's 414 x 736; other phones scale the whole sheet |
 | `PreviewView` | `MTKView` that draws each frame with the look |
 
 ## 5. Capture pipeline
@@ -72,8 +72,6 @@ AVCapturePhotoOutput (JPEG)
   Photos always get everything.
 
 ## 6. Manual controls
-
-The artwork is drawn in `art/camera.html`; `node art/render.js` turns it into the images in `Resources`.
 
 | Control | API | Notes |
 |---|---|---|
