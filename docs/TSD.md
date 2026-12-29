@@ -135,7 +135,8 @@ gamma-encoded values.
 | Key | Why |
 |---|---|
 | `NSCameraUsageDescription` | Live preview and capture |
-| `NSPhotoLibraryAddUsageDescription` | Save photos (add-only access) |
+| `NSPhotoLibraryAddUsageDescription` | Save photos (add-only access, iOS 14 and later) |
+| `NSPhotoLibraryUsageDescription` | Save photos on iOS 12, which knows only full access; the app never reads the library |
 
 No network access, analytics or accounts. Photos never leave the device. No location is written. The camera's own
 metadata (exposure, time, model) is kept in the photo.

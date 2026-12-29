@@ -89,10 +89,22 @@ final class Darkroom {
         }
     }
 
+    /// Asks the first time, and waits for the answer. A refusal shows as the error of the save that follows.
+    private func askToSave() {
+        let answered = DispatchSemaphore(value: 0)
+        let done = { (_: PHAuthorizationStatus) in _ = answered.signal() }
+        if #available(iOS 14, *) {
+            PHPhotoLibrary.requestAuthorization(for: .addOnly, handler: done)
+        } else {
+            // iOS 12 knows only full access.
+            PHPhotoLibrary.requestAuthorization(done)
+        }
+        answered.wait()
+    }
+
     private func developAndSave(_ original: Data, edit: PhotoEdit) throws {
         guard let photo = processor.develop(original, edit: edit) else { throw Failure.cannotDevelop }
-        // No permission request first: iOS asks for add-only access by itself on the first save. Asking through
-        // requestAuthorization would need full library access, and crashes without its usage description.
+        askToSave()
         try PHPhotoLibrary.shared().performChangesAndWait {
             PHAssetCreationRequest.forAsset().addResource(with: .photo, data: photo, options: nil)
         }

@@ -44,6 +44,8 @@
 	<string>FilmCam needs the camera to take photos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>FilmCam saves your photos to the photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FilmCam saves your photos to the photo library. It does not look at your other photos.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>

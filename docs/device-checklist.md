@@ -5,7 +5,7 @@ Add a line in the same commit as the feature it covers.
 
 ## Install
 - ☐ `./deploy.sh` installs the app and it opens.
-- ☐ iOS asks for the camera once, and for adding to Photos at the first photo. Nothing crashes on "Don't Allow".
+- ☐ iOS asks for the camera once, and for Photos at the first photo. Nothing crashes on "Don't Allow".
 
 ## Camera
 - ☐ The preview is upright, not stretched, and moves smoothly with Original.
