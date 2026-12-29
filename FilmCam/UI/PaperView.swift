@@ -29,9 +29,10 @@ final class PrintView: UIView {
     static let border: CGFloat = 12
 
     let content: UIView
-    private let area: CGRect
+    /// Where the print may lie, border included.
+    var area: CGRect
 
-    /// - Parameter area: where the print may lie, border included.
+    /// - Parameter area: see `area`.
     init(content: UIView, area: CGRect) {
         self.content = content
         self.area = area

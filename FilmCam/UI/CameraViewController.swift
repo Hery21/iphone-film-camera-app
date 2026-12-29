@@ -39,6 +39,8 @@ final class CameraViewController: UIViewController {
     private var biasAtPanStart: Float = 0
     /// Where the user last tapped in the picture, for the lessons.
     private var lastFocus: CGPoint?
+    /// Frames to wait before the film strip gets new previews; nil when it has them.
+    private var framesUntilPreviews: Int?
     private var tilt: Double?
     private var countdown: Timer?
     private var isCapturing = false
@@ -181,7 +183,7 @@ final class CameraViewController: UIViewController {
                 self.flashButton.isEnabled = capabilities.hasFlash
                 self.shutterButton.isEnabled = true
                 self.camera.start()
-                self.refreshSamples(after: 1.5)
+                self.framesUntilPreviews = 5
             case .failure(let error):
                 self.status.text = error.localizedDescription
             }
@@ -420,8 +422,7 @@ final class CameraViewController: UIViewController {
         preview.look = settings.look.scaled(by: settings.lookStrength)
         preview.aspect = settings.aspect
         preview.showsGrid = settings.showsGrid
-        // The camera's frames are 3:4; the print takes the shape of what is kept of them.
-        print.fit(shape: settings.aspect.crop(CGSize(width: 3, height: 4)).size)
+        fitPrint()
         showControls()
     }
 
@@ -432,19 +433,29 @@ final class CameraViewController: UIViewController {
             || controls.manual.kelvin != nil || controls.manual.focus != nil
     }
 
+    /// The camera's frames are 3:4; the print takes the shape of what is kept of them, below a lesson's task.
+    private func fitPrint() {
+        let top: CGFloat = learning.task == nil ? 64 : 112
+        print.area = CGRect(x: 16, y: top, width: 382, height: 512 - top)
+        print.fit(shape: settings.aspect.crop(CGSize(width: 3, height: 4)).size)
+    }
+
     private func showPanels() {
         panel.isHidden = !isAdjusting
-        pills.isHidden = !isAdjusting
         strip.isHidden = isAdjusting
-        pills.frame.origin.y = learning.task == nil ? 72 : 126
+        // The controls of Adjust take the place of the top row, so that nothing lies on the picture.
+        pills.isHidden = !isAdjusting
+        for button in [flashButton, filmButton, learnButton] { button.isHidden = isAdjusting }
+        fitPrint()
         adjustButton.setTitle(isAdjusting ? "Done" : "Adjust", for: .normal)
     }
 
-    private func refreshSamples(after delay: TimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self = self, let picture = self.preview.lastPicture else { return }
-            self.darkroom.samples(of: picture) { [weak self] in self?.strip.show(samples: $0) }
-        }
+    /// Counts frames rather than time: on a slow start the first one can take seconds.
+    private func refreshPreviewsIfDue() {
+        guard let frames = framesUntilPreviews, let picture = preview.lastPicture else { return }
+        guard frames == 0 else { return framesUntilPreviews = frames - 1 }
+        framesUntilPreviews = nil
+        darkroom.samples(of: picture) { [weak self] in self?.strip.show(samples: $0) }
     }
 
     private func updateThumbnail() {
@@ -498,7 +509,7 @@ final class CameraViewController: UIViewController {
         for (index, pill) in [flipPill, timerPill, shapePill, gridPill].enumerated() {
             pills.add(pill, x: CGFloat(index) * 91, y: 0, width: 84, height: 40)
         }
-        sheet.add(pills, x: 28, y: 72, width: 357, height: 40)
+        sheet.add(pills, x: 28, y: 14, width: 357, height: 40)
         sheet.add(status, x: 60, y: 176, width: 294, height: 60)
         sheet.add(countdownLabel, x: 60, y: 230, width: 294, height: 160)
         taskButton.titleLabel?.numberOfLines = 2
@@ -506,10 +517,10 @@ final class CameraViewController: UIViewController {
         taskButton.contentHorizontalAlignment = .left
         taskButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 58)
         taskButton.backgroundColor = UIColor(white: 0, alpha: 0.72)
-        sheet.add(taskButton, x: 28, y: 76, width: 358, height: 46)
+        sheet.add(taskButton, x: 16, y: 60, width: 382, height: 46)
         stopLessonButton.setTitleColor(Theme.accent, for: .normal)
         stopLessonButton.accessibilityLabel = "End lesson"
-        sheet.add(stopLessonButton, x: 332, y: 76, width: 54, height: 46)
+        sheet.add(stopLessonButton, x: 344, y: 60, width: 54, height: 46)
         strengthBar.backgroundColor = Theme.paper.withAlphaComponent(0.92)
         strengthBar.layer.cornerRadius = 22
         strengthBar.isHidden = true
@@ -523,7 +534,10 @@ final class CameraViewController: UIViewController {
 extension CameraViewController: CameraServiceDelegate {
 
     func cameraService(_ service: CameraService, didOutput frame: CVPixelBuffer) {
-        DispatchQueue.main.async { self.preview.show(frame) }
+        DispatchQueue.main.async {
+            self.preview.show(frame)
+            self.refreshPreviewsIfDue()
+        }
     }
 
     func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float) {
@@ -553,7 +567,7 @@ extension CameraViewController: CameraServiceDelegate {
         let (controls, meterError, focus, tilt) = (self.controls, self.meterError, lastFocus, self.tilt)
         darkroom.add(photo, edit: edit) { [weak self] kept, error in
             self?.updateThumbnail()
-            self?.refreshSamples(after: 0.5)
+            self?.framesUntilPreviews = 5
             self?.status.text = error.map { "Not saved to Photos: \($0.localizedDescription)" }
             guard let kept = kept else { return }
             self?.check(Shot(photoID: kept.id, date: edit.date, mode: controls.mode, exposure: exposure,

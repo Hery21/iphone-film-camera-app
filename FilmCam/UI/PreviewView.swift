@@ -43,6 +43,8 @@ final class PreviewView: MTKView {
         enableSetNeedsDisplay = false
         framebufferOnly = false
         backgroundColor = .black
+        isAccessibilityElement = true
+        accessibilityLabel = "Viewfinder"
 
         grid.strokeColor = UIColor(white: 1, alpha: 0.4).cgColor
         grid.lineWidth = 0.5

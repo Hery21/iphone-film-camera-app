@@ -123,6 +123,7 @@ private final class FrameCell: UICollectionViewCell {
         picture.image = sample
         picture.layer.borderWidth = isSelected ? 3 : 0
         accessibilityLabel = name
+        accessibilityValue = sample == nil ? "empty" : "with preview"
         accessibilityTraits = isSelected ? [.button, .selected] : .button
     }
 }
