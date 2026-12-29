@@ -155,7 +155,11 @@ final class CameraFlowTests: XCTestCase {
     func testAdjustModesAndShape() throws {
         let adjust = app.buttons["Adjust"]
         XCTAssertTrue(adjust.waitForExistence(timeout: 10))
+        let picture = app.descendants(matching: .any)["Viewfinder"].firstMatch
+        let closed = picture.frame
         adjust.tap()
+        // Opening the controls does not take from the picture.
+        XCTAssertEqual(picture.frame, closed)
         let shutter = app.buttons["Shutter"]
         expectation(for: NSPredicate(format: "value == '1/125'"), evaluatedWith: shutter)
         waitForExpectations(timeout: 5)
