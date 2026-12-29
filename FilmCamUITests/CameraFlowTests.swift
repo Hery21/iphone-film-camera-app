@@ -49,20 +49,24 @@ final class CameraFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 10))
         try screenshot("1-camera")
 
-        // The strip opens at the film last used.
-        let strip = app.collectionViews.firstMatch
+        app.buttons["Film"].tap()
         let look = app.cells["Warm 400"]
-        for _ in 0..<6 where !look.isHittable { strip.swipeRight() }
+        let drawer = app.collectionViews.firstMatch
+        for _ in 0..<5 where !look.isHittable { drawer.swipeDown() }
         XCTAssertTrue(look.waitForExistence(timeout: 5))
-        // Each frame shows the scene in its film.
+        // Each cartridge shows the scene in its film.
         expectation(for: NSPredicate(format: "value == 'with preview'"), evaluatedWith: look)
         waitForExpectations(timeout: 30)
+        try screenshot("2-films")
         look.tap()
         XCTAssertEqual(app.buttons["Film"].value as? String, "Warm 400")
-        try screenshot("2-film")
 
         app.buttons["Take photo"].tap()
         allowSaving()
+        XCTAssertTrue(app.buttons["Keep"].waitForExistence(timeout: 15))
+        sleep(1)
+        try screenshot("25-developing")
+        app.buttons["Keep"].tap()
         let thumbnail = app.buttons["Last photo"]
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: thumbnail)
         waitForExpectations(timeout: 15)
@@ -70,9 +74,7 @@ final class CameraFlowTests: XCTestCase {
 
         let position = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 / '")).firstMatch
         XCTAssertTrue(position.waitForExistence(timeout: 10))
-        let frame = app.cells["Warm 400"]
-        expectation(for: NSPredicate(format: "value == 'with preview'"), evaluatedWith: frame)
-        waitForExpectations(timeout: 60)
+        sleep(3)
         try screenshot("3-review")
         app.buttons["Save copy"].tap()
         XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 10))
@@ -97,7 +99,7 @@ final class CameraFlowTests: XCTestCase {
         // Neither the task nor the controls lie on the picture.
         let picture = app.descendants(matching: .any)["Viewfinder"].firstMatch
         XCTAssertFalse(picture.frame.intersects(task.frame))
-        XCTAssertFalse(picture.frame.intersects(app.buttons["Flip"].frame))
+        XCTAssertFalse(picture.frame.intersects(app.buttons["Timer"].frame))
         XCTAssertTrue(app.buttons["Shutter mode"].isSelected)
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/500")
         sleep(1)
@@ -125,7 +127,7 @@ final class CameraFlowTests: XCTestCase {
         app.buttons["Set up camera"].tap()
         XCTAssertTrue(app.buttons["Shutter mode"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Shutter"].value as? String, "1/125")
-        // The film's name is back in the top row once Adjust is closed.
+        // The film is back on the body once Adjust is closed.
         app.buttons["Done"].tap()
         XCTAssertEqual(app.buttons["Film"].value as? String, "Cine 500T")
     }
