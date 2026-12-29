@@ -23,37 +23,54 @@ final class PaperView: UIView {
     }
 }
 
-/// A print with its white border, as large as its picture allows.
-final class PrintView: UIView {
+/// An instant print: a white card, the photo, and a handwritten name in the wider border below.
+final class InstantPrint: UIView {
 
-    static let border: CGFloat = 12
+    private static let border: CGFloat = 14
+    private static let chin: CGFloat = 58
 
-    let content: UIView
-    /// Where the print may lie, border included.
-    var area: CGRect
+    let photo = UIImageView()
+    /// Lies over a photo that is still developing.
+    let veil = UIView()
+    private let caption = UILabel()
 
-    /// - Parameter area: see `area`.
-    init(content: UIView, area: CGRect) {
-        self.content = content
-        self.area = area
-        super.init(frame: area)
+    init() {
+        super.init(frame: .zero)
         // Not pure white: that is kept for what is really white in a picture.
         backgroundColor = UIColor(red: 0.984, green: 0.973, blue: 0.945, alpha: 1)
-        layer.shadowOpacity = 0.2
-        layer.shadowRadius = 10
+        layer.shadowOpacity = 0.35
+        layer.shadowRadius = 9
         layer.shadowOffset = CGSize(width: 0, height: 6)
-        content.clipsToBounds = true
-        addSubview(content)
+        photo.contentMode = .scaleAspectFill
+        photo.clipsToBounds = true
+        photo.backgroundColor = UIColor(white: 0.2, alpha: 1)
+        veil.backgroundColor = UIColor(red: 0.16, green: 0.13, blue: 0.11, alpha: 1)
+        veil.alpha = 0
+        caption.font = UIFont(name: "Noteworthy-Bold", size: 24) ?? Paper.text(22, bold: true)
+        caption.textColor = Theme.ink
+        caption.textAlignment = .center
+        caption.adjustsFontSizeToFitWidth = true
+        for view in [photo, veil, caption] { addSubview(view) }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// - Parameter shape: width and height of the picture, in any unit.
-    func fit(shape: CGSize) {
-        let border = PrintView.border
-        let room = area.insetBy(dx: border, dy: border)
-        let picture = Framing.fit(shape, in: room).integral
-        frame = picture.insetBy(dx: -border, dy: -border)
-        content.frame = CGRect(x: border, y: border, width: picture.width, height: picture.height)
+    var name: String? {
+        get { return caption.text }
+        set { caption.text = newValue }
+    }
+
+    /// The largest print of a picture of this shape that lies in `area`.
+    func fit(shape: CGSize, in area: CGRect) {
+        let border = InstantPrint.border
+        let room = CGSize(width: area.width - 2 * border, height: area.height - border - InstantPrint.chin)
+        let picture = Framing.fit(shape, in: CGRect(origin: .zero, size: room)).size
+        let size = CGSize(width: picture.width + 2 * border, height: picture.height + border + InstantPrint.chin)
+        // Bounds and centre, so that a print laid down askew keeps its turn.
+        bounds = CGRect(origin: .zero, size: size)
+        center = CGPoint(x: area.midX, y: area.midY)
+        photo.frame = CGRect(x: border, y: border, width: picture.width, height: picture.height)
+        veil.frame = photo.frame
+        caption.frame = CGRect(x: border, y: picture.height + border + 6, width: picture.width, height: 44)
     }
 }

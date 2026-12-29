@@ -1,84 +1,70 @@
 import FilmCamCore
 import UIKit
 
-/// The manual controls, in place of the film strip: the mode, the values, and a ruler for the chosen value.
+/// The values of the exposure, and a ruler that changes the chosen one.
 final class AdjustPanel: UIView {
 
-    static let height: CGFloat = 134
+    static let size = CGSize(width: 370, height: 108)
 
-    var onMode: (CameraControls.Mode) -> Void = { _ in }
     var onSetting: (CameraControls.Setting) -> Void = { _ in }
     /// How far the finger moved, as a fraction of the setting's range.
     var onDrag: (Double) -> Void = { _ in }
     var onAutomatic: () -> Void = {}
 
-    private static let modeNames = ["AUTO mode", "Shutter mode", "ISO mode", "Manual mode"]
     private static let settings: [CameraControls.Setting] = [.shutter, .iso, .brightness, .whiteBalance, .focus]
     private static let titles = ["SHUTTER", "ISO", "LIGHT", "WHITE", "FOCUS"]
     /// The length of the ruler's scale.
-    private static let travel: CGFloat = 300
+    private static let travel: CGFloat = 260
 
-    private lazy var modes = ["AUTO", "S", "ISO", "M"].map {
-        Theme.button($0, size: 16, target: self, action: #selector(modeTapped))
-    }
     private lazy var values = AdjustPanel.settings.map { _ in
-        Theme.button("", size: 14, target: self, action: #selector(valueTapped))
+        Theme.key("", dark: false, target: self, action: #selector(valueTapped))
     }
     private let scale = UIControl()
     private let needle = UIView()
 
     init() {
-        super.init(frame: .zero)
-        for (index, button) in modes.enumerated() {
-            button.accessibilityLabel = AdjustPanel.modeNames[index]
-            button.layer.cornerRadius = 19
-            add(button, x: CGFloat(index) * 95.5, y: 0, width: 95.5, height: 38)
-        }
+        super.init(frame: CGRect(origin: .zero, size: AdjustPanel.size))
         for (index, button) in values.enumerated() {
             button.accessibilityLabel = ["Shutter", "ISO", "Brightness", "White balance", "Focus"][index]
             button.titleLabel?.numberOfLines = 2
             button.titleLabel?.textAlignment = .center
             button.layer.cornerRadius = 8
-            add(button, x: CGFloat(index) * 76.4, y: 40, width: 76.4, height: 42)
+            add(button, x: CGFloat(index) * 75, y: 0, width: 70, height: 46)
         }
 
-        let automatic = Theme.button("Auto", size: 15, target: self, action: #selector(automaticTapped))
-        automatic.setTitleColor(Theme.accent, for: .normal)
+        let automatic = Theme.key("Auto", dark: true, size: 14, target: self, action: #selector(automaticTapped))
         automatic.accessibilityLabel = "AUTO"
-        add(automatic, x: 0, y: 86, width: 62, height: 48)
+        add(automatic, x: 0, y: 58, width: 62, height: 46)
 
         let ticks = UIBezierPath()
-        for index in 0...50 {
-            let x = CGFloat(index) * AdjustPanel.travel / 50 + 20
-            ticks.move(to: CGPoint(x: x, y: index % 5 == 0 ? 10 : 18))
-            ticks.addLine(to: CGPoint(x: x, y: 36))
+        for index in 0...52 {
+            let x = CGFloat(index) * AdjustPanel.travel / 52 + 20
+            ticks.move(to: CGPoint(x: x, y: index % 4 == 0 ? 9 : 16))
+            ticks.addLine(to: CGPoint(x: x, y: 37))
         }
         let marks = CAShapeLayer()
         marks.path = ticks.cgPath
-        marks.strokeColor = Theme.ink.withAlphaComponent(0.6).cgColor
-        marks.lineWidth = 1
+        marks.strokeColor = Theme.ink.withAlphaComponent(0.55).cgColor
+        marks.lineWidth = 1.5
+        scale.backgroundColor = UIColor(white: 0.78, alpha: 1)
+        scale.layer.cornerRadius = 10
         scale.layer.addSublayer(marks)
-        needle.backgroundColor = Theme.accent
+        needle.backgroundColor = .white
+        needle.layer.cornerRadius = 9
+        needle.layer.borderWidth = 2
+        needle.layer.borderColor = Theme.ink.cgColor
         needle.isUserInteractionEnabled = false
-        scale.add(needle, x: 0, y: 4, width: 4, height: 40)
+        scale.add(needle, x: 0, y: 2, width: 18, height: 42)
         scale.addTarget(self, action: #selector(dragged), for: [.touchDragInside, .touchDragOutside])
         scale.isAccessibilityElement = true
         scale.accessibilityTraits = .adjustable
         scale.accessibilityLabel = "Ruler"
-        add(scale, x: 42 + 0, y: 86, width: AdjustPanel.travel + 40, height: 48)
+        add(scale, x: 70, y: 58, width: AdjustPanel.travel + 40, height: 46)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(_ controls: CameraControls, metered: Exposure, error: Float, limits: ExposureLimits?) {
-        for (index, button) in modes.enumerated() {
-            let isSelected = index == controls.mode.rawValue
-            button.backgroundColor = isSelected ? Theme.ink : .clear
-            button.setTitleColor(isSelected ? Theme.paper : Theme.ink, for: .normal)
-            button.setTitleColor(isSelected ? Theme.paper : Theme.ink, for: .selected)
-            button.isSelected = isSelected
-        }
-
         let manual = controls.manual
         let texts = [
             ExposureMath.shutterLabel(manual.shutter ?? metered.seconds),
@@ -88,27 +74,21 @@ final class AdjustPanel: UIView {
             manual.focus.map { String(format: "%.2f", $0) } ?? "Auto"
         ]
         for (index, button) in values.enumerated() {
-            let isSelected = AdjustPanel.settings[index] == controls.selected
-            let color = isSelected ? Theme.accent : Theme.ink
+            let color = AdjustPanel.settings[index] == controls.selected ? Theme.accent : Theme.ink
             let text = NSMutableAttributedString(string: AdjustPanel.titles[index] + "\n", attributes: [
-                .font: Paper.text(9, bold: true), .foregroundColor: color.withAlphaComponent(0.65)
+                .font: Paper.text(9, bold: true), .foregroundColor: color.withAlphaComponent(0.7)
             ])
             text.append(NSAttributedString(string: texts[index], attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: 15, weight: .semibold), .foregroundColor: color
+                .font: UIFont.monospacedDigitSystemFont(ofSize: 14, weight: .bold), .foregroundColor: color
             ]))
             button.setAttributedTitle(text, for: .normal)
-            button.backgroundColor = isSelected ? Theme.accent.withAlphaComponent(0.12) : .clear
             button.accessibilityValue = texts[index]
         }
 
         guard let limits = limits else { return }
         let position = controls.position(metered: metered, limits: limits)
-        needle.frame.origin.x = 18 + CGFloat(position) * AdjustPanel.travel
+        needle.frame.origin.x = 11 + CGFloat(position) * AdjustPanel.travel
         scale.accessibilityValue = texts[AdjustPanel.settings.firstIndex(of: controls.selected) ?? 0]
-    }
-
-    @objc private func modeTapped(_ button: UIButton) {
-        if let mode = modes.firstIndex(of: button).flatMap(CameraControls.Mode.init(rawValue:)) { onMode(mode) }
     }
 
     @objc private func valueTapped(_ button: UIButton) {

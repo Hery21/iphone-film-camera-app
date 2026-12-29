@@ -28,15 +28,16 @@ final class ManualNavigationController: UINavigationController {
     override init(rootViewController: UIViewController) {
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
+        // The camera's leatherette across the top, the manual's paper below.
         navigationBar.isTranslucent = false
-        navigationBar.barTintColor = Paper.sheet
-        navigationBar.tintColor = Paper.orange
-        let title: [NSAttributedString.Key: Any] = [.font: Paper.text(17, bold: true), .foregroundColor: Paper.ink]
+        navigationBar.barTintColor = Theme.ink
+        navigationBar.tintColor = .white
+        let title: [NSAttributedString.Key: Any] = [.font: Paper.text(17, bold: true), .foregroundColor: UIColor.white]
         navigationBar.titleTextAttributes = title
         if #available(iOS 13.0, *) {
             let look = UINavigationBarAppearance()
             look.configureWithOpaqueBackground()
-            look.backgroundColor = Paper.sheet
+            look.backgroundColor = Theme.leather
             look.titleTextAttributes = title
             navigationBar.standardAppearance = look
             navigationBar.scrollEdgeAppearance = look
@@ -65,6 +66,7 @@ final class LearnViewController: UITableViewController {
     private let features = [false, true].map { isFilm in Feature.all.filter { $0.isFilmEffect == isFilm } }
 
     private enum Part: Int { case lessons, guide, effects }
+    private var thumbnails: [String: UIImage] = [:]
     private var shown: Part { return Part(rawValue: part.selectedSegmentIndex) ?? .lessons }
 
     init(progress: LearnProgress, darkroom: Darkroom, choose: @escaping (ManualChoice) -> Void) {
@@ -79,8 +81,12 @@ final class LearnViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         part.selectedSegmentIndex = 0
-        part.tintColor = Paper.orange
-        if #available(iOS 13.0, *) { part.overrideUserInterfaceStyle = .light }
+        part.tintColor = .white
+        if #available(iOS 13.0, *) {
+            part.selectedSegmentTintColor = Theme.cream
+            part.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
+            part.setTitleTextAttributes([.foregroundColor: Theme.ink], for: .selected)
+        }
         part.addTarget(self, action: #selector(partChanged), for: .valueChanged)
         navigationItem.titleView = part
         navigationItem.backBarButtonItem = UIBarButtonItem(title: "Back", style: .plain, target: nil, action: nil)
@@ -131,6 +137,7 @@ final class LearnViewController: UITableViewController {
         let cell = tableView.dequeueReusableCell(withIdentifier: "row")
             ?? UITableViewCell(style: .subtitle, reuseIdentifier: "row")
         cell.backgroundColor = .clear
+        cell.imageView?.image = nil
         cell.tintColor = Paper.orange
         cell.textLabel?.font = Paper.text(17, bold: true)
         cell.textLabel?.textColor = Paper.ink
@@ -142,6 +149,7 @@ final class LearnViewController: UITableViewController {
             let lesson = levels[indexPath.section][indexPath.row]
             cell.textLabel?.text = "\(lesson.number)  \(lesson.title)"
             cell.detailTextLabel?.text = lesson.steps.count == 1 ? "1 photo" : "\(lesson.steps.count) photos"
+            cell.imageView?.image = thumbnail(of: lesson.demo)
             cell.accessoryType = progress.isFinished(lesson) ? .checkmark : .disclosureIndicator
         case .guide:
             let situation = Situation.all[indexPath.row]
@@ -154,6 +162,22 @@ final class LearnViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
         }
         return cell
+    }
+
+    /// The last frame of the animated example, small.
+    private func thumbnail(of demo: String) -> UIImage? {
+        if let cached = thumbnails[demo] { return cached }
+        guard let sheet = UIImage(named: "demo-\(demo).jpg")?.cgImage,
+              let frame = sheet.cropping(to: CGRect(x: 0, y: sheet.height - sheet.height / 12,
+                                                    width: sheet.width, height: sheet.height / 12)) else { return nil }
+        let size = CGSize(width: 66, height: 44)
+        let small = UIGraphicsImageRenderer(size: size).image { _ in
+            let bounds = CGRect(origin: .zero, size: size)
+            UIBezierPath(roundedRect: bounds, cornerRadius: 6).addClip()
+            UIImage(cgImage: frame).draw(in: bounds)
+        }
+        thumbnails[demo] = small
+        return small
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {

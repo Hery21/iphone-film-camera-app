@@ -1,29 +1,41 @@
 import UIKit
 
-/// The darkroom: ink on warm paper, one red for what is chosen. The manual uses the same, see `Paper`.
+/// The instant camera: black leatherette above, cream plastic below, red buttons.
 enum Theme {
-    static let paper = Paper.sheet
-    static let ink = Paper.ink
-    static let accent = UIColor(red: 0.89, green: 0.34, blue: 0.18, alpha: 1)
+    static let cream = UIColor(red: 0.937, green: 0.910, blue: 0.851, alpha: 1)
+    static let ink = UIColor(red: 0.11, green: 0.10, blue: 0.09, alpha: 1)
+    static let accent = UIColor(red: 0.85, green: 0.17, blue: 0.13, alpha: 1)
+    /// FilmCam's three stripes.
+    static let stripes = [UIColor(red: 0.85, green: 0.25, blue: 0.18, alpha: 1),
+                          UIColor(red: 0.91, green: 0.65, blue: 0.18, alpha: 1),
+                          UIColor(red: 0.14, green: 0.50, blue: 0.54, alpha: 1)]
 
-    static func button(_ title: String, size: CGFloat = 16, target: Any, action: Selector) -> UIButton {
+    static var leather: UIColor { return pattern("leather", or: ink) }
+    static var wood: UIColor { return pattern("wood", or: .brown) }
+
+    private static func pattern(_ name: String, or fallback: UIColor) -> UIColor {
+        return UIImage(named: name).map(UIColor.init(patternImage:)) ?? fallback
+    }
+
+    static func button(_ title: String, size: CGFloat = 16, color: UIColor = ink,
+                       target: Any, action: Selector) -> UIButton {
         let button = UIButton(type: .custom)
         button.setTitle(title, for: .normal)
-        button.setTitleColor(ink, for: .normal)
-        button.setTitleColor(accent, for: .selected)
-        button.setTitleColor(ink.withAlphaComponent(0.3), for: .disabled)
+        button.setTitleColor(color, for: .normal)
+        button.setTitleColor(color.withAlphaComponent(0.35), for: .disabled)
         button.titleLabel?.font = Paper.text(size, bold: true)
         button.addTarget(target, action: action, for: .touchUpInside)
         return button
     }
 
-    /// A button with a thin outline, round at the ends.
-    static func pill(_ title: String, size: CGFloat = 15, target: Any, action: Selector) -> UIButton {
-        let button = self.button(title, size: size, target: target, action: action)
-        button.backgroundColor = paper
-        button.layer.borderColor = ink.cgColor
-        button.layer.borderWidth = 1.5
-        button.layer.cornerRadius = 20
+    /// A raised plastic key: black with white lettering, or light with dark lettering.
+    static func key(_ title: String, dark: Bool, size: CGFloat = 16, target: Any, action: Selector) -> UIButton {
+        let button = self.button(title, size: size, color: dark ? .white : ink, target: target, action: action)
+        button.backgroundColor = dark ? ink : UIColor(red: 0.98, green: 0.96, blue: 0.91, alpha: 1)
+        button.layer.cornerRadius = 14
+        button.layer.shadowOpacity = 0.3
+        button.layer.shadowRadius = 2
+        button.layer.shadowOffset = CGSize(width: 0, height: 2)
         return button
     }
 
@@ -41,7 +53,8 @@ enum Theme {
 
     static func slider(target: Any, action: Selector) -> UISlider {
         let slider = UISlider()
-        slider.minimumTrackTintColor = accent
+        slider.minimumTrackTintColor = ink
+        slider.maximumTrackTintColor = ink.withAlphaComponent(0.25)
         slider.accessibilityLabel = "Look strength"
         slider.addTarget(target, action: action, for: .valueChanged)
         return slider

@@ -62,7 +62,7 @@ final class ManualPageViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Paper.sheet
-        button.backgroundColor = Paper.orange
+        button.backgroundColor = Theme.ink
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = Paper.text(18, bold: true)
         button.layer.cornerRadius = 10

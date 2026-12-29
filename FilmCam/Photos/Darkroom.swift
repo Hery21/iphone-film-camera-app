@@ -94,17 +94,15 @@ final class Darkroom {
         }
     }
 
-    /// The picture in every look, by look name.
-    func samples(of image: CIImage, completion: @escaping ([String: UIImage]) -> Void) {
-        queue.async {
-            var samples: [String: UIImage] = [:]
-            for look in FilmLookParams.presets {
-                autoreleasepool {
-                    samples[look.name] = self.processor.proof(image, look: look, date: Date(), longSide: 180)
-                        .map { UIImage(cgImage: $0) }
+    /// The picture in every look, one at a time, so that each shows as soon as it is ready.
+    func samples(of image: CIImage, each: @escaping (_ name: String, _ sample: UIImage) -> Void) {
+        for look in FilmLookParams.presets {
+            queue.async {
+                let sample = autoreleasepool {
+                    self.processor.proof(image, look: look, date: Date(), longSide: 200).map { UIImage(cgImage: $0) }
                 }
+                if let sample = sample { DispatchQueue.main.async { each(look.name, sample) } }
             }
-            DispatchQueue.main.async { completion(samples) }
         }
     }
 

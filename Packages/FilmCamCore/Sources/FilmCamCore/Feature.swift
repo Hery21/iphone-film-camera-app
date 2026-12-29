@@ -38,17 +38,17 @@ public struct Feature {
                 "Pinch the picture. This phone has one lens, so zoom only cuts out the middle and enlarges it. "
                     + "Walking closer is better."),
         Feature("Flash", demo: "flash",
-                "Flash, at the top left: off, automatic, on. It reaches two or three metres; what is behind stays dark."),
+                "The flash at the top right: off, automatic, on. It reaches two or three metres; what is behind stays dark."),
         Feature("Shape", demo: "shape",
-                "The 4:3 button under Adjust. 4:3 uses the whole sensor, 1:1 suits calm, centred pictures, 16:9 looks like a film."),
+                "Shape, under Adjust. 4:3 uses the whole sensor, 1:1 suits calm, centred pictures, 16:9 looks like a film."),
         Feature("Grid and level", demo: "level",
                 "Grid, under Adjust. Put things on the lines. The line in the middle follows the horizon and lights up "
                     + "when the phone is straight."),
         Feature("Film", demo: "film",
-                "The strip of pictures above the shutter. Each film has its own colours, contrast and grain. You can still "
+                "The cartridge above the modes: arrows step through, a tap opens the drawer. Each film has its own colours, contrast and grain. You can still "
                     + "change it later in the review."),
         Feature("Film strength", demo: "strength",
-                "Tap the film's name at the top for a slider, from no effect to the full film."),
+                "The slider under the drawer of films, from no effect to the full film."),
         Feature("Grain", demo: "grain", isFilmEffect: true,
                 "Fine texture, as in real film. Strongest in Mono 400 and Disposable 98."),
         Feature("Glow", demo: "glow", isFilmEffect: true,
