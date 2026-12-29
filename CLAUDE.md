@@ -15,7 +15,7 @@ Image. No store, no dependencies.
 - `swift test --package-path Packages/FilmCamCore`: tests of the logic, on Linux too. Run before every commit.
 - `THEOS=~/theos-swift ./build-ipa.sh`: builds `build/FilmCam.ipa` on Linux and checks it can start on iOS 12.
   `tools/install-theos.sh` installs that Theos.
-- `node art/render.js`: draws the app icon (`art/icon.html`) into `Resources`.
+- `node art/render.js`: draws the camera's parts (`art/camera.html`) and the app icon (`art/icon.html`) into `Resources`.
 - `python3 art/demos.py [name ...]`: renders the animated examples of the manual (needs numpy, scipy, Pillow).
 - `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and the UI, and has
   `look-samples` and `screenshots` to look at; Mac runners can take long to start.

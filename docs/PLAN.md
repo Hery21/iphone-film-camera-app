@@ -69,7 +69,7 @@ in [device-checklist.md](device-checklist.md).
 - Done when: saved photo matches the preview look, and the preview holds 20+ fps on the 5s.
 
 ### Phase 3: Pro mode (M3)
-- [x] "Darkroom print" screen: the picture as a print, a film strip of looks, Adjust for mode switch (AUTO, S, ISO, M), values and ruler
+- [x] Instant camera screen: film cartridges in a drawer, mode switch (AUTO, S, ISO, M), values and ruler, developing print
 - [x] Shutter, ISO, focus and white balance on the ruler
 - [x] Values clamped to `activeFormat` limits per device
 - [x] Automatic again per control

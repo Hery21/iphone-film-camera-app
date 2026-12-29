@@ -16,7 +16,7 @@ Add a line in the same commit as the feature it covers.
   cameras, and 1:1).
 - ☐ Drag up and down changes the brightness. Hold locks (AE/AF LOCK) and a tap unlocks.
 - ☐ Pinch zooms up to 5x, and the photo is zoomed too.
-- ☐ FLASH off, auto and on. Timer (under Adjust) 3 and 10 seconds; the shutter cancels a countdown.
+- ☐ FLASH off, auto and on. Timer (under ☰) 3 and 10 seconds; the shutter cancels a countdown.
 - ☐ 4:3, 1:1 and 16:9: the photo contains exactly what the preview showed. The grid lies on the picture.
 - ☐ With GRID on, the level's line stays on the horizon however you hold the phone, and turns orange when straight.
 - ☐ Both volume buttons take a photo, no volume display appears, music keeps playing and stays at its volume.
@@ -28,14 +28,13 @@ Add a line in the same commit as the feature it covers.
 - ☐ The date stamp shows today's date, upright, in portrait and landscape photos.
 - ☐ Look, strength, flash, timer, shape and grid are remembered after closing the app.
 
-## Screen
+## Camera
 - ☐ Nothing is cut off or overlapping, on the 7 Plus and on the 5s.
-- ☐ The picture has the shape chosen (4:3, 1:1, 16:9), and the photo matches it.
-- ☐ Each frame of the film strip shows the scene in its look; they update after a photo. Scrolling is smooth.
-- ☐ Tapping the film's name shows the strength slider.
-- ☐ Adjust replaces the strip with mode, values and ruler; the shutter stays free. Done closes it.
-- ☐ Flip, Timer, shape and Grid appear over the print while Adjust is open.
-- ☐ AUTO, S, ISO, M are easy to hit; dragging the ruler changes the chosen value; Auto beside it undoes that.
+- ☐ Flip (red button) and flash (top right) work; the flash glows when on.
+- ☐ The cartridge's arrows step through the films. A tap opens the drawer; previews appear one by one.
+- ☐ The strength slider under the drawer works. Holding a cartridge adds and removes its ★.
+- ☐ After a shot the print slides out and develops; the shutter stays usable. "Change film" opens the photo.
+- ☐ AUTO, S, ISO, M are easy to hit. ☰ opens values, ruler, Timer, Shape and Grid; the shutter stays free.
 
 ## Learn
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.

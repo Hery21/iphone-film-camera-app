@@ -19,7 +19,7 @@ FilmCam is a native iOS camera app written in Swift 5 with UIKit. It gives manua
 
 ```
 FilmCam (app)            thin: UIKit screens, AVFoundation, Photos
-  UI/       CameraViewController, PaperView, PreviewView, FilmStrip, AdjustPanel, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
+  UI/       CameraViewController, PaperView, Hardware, AdjustPanel, FilmDrawer, DevelopingView, PreviewView, ReviewViewController, LearnViewController, ManualPageViewController, DemoView, Theme
   Camera/   CameraService, DeviceCapabilities, VolumeShutter, SimulatedCamera (simulator only)
   Photos/   Darkroom
      │
