@@ -36,12 +36,15 @@ final class FilmBar: UIView {
         }
         art.layer.cornerRadius = 2
         cartridge.add(art, x: 8, y: 4, width: 146, height: 24)
+        // Name on the left, then the pattern, then the speed on the plain colour.
+        art.patternStart = 0.83
+        art.plainEnd = 34
         name.font = Paper.text(13, bold: true)
         name.adjustsFontSizeToFitWidth = true
-        cartridge.add(name, x: 15, y: 6, width: 96, height: 20)
+        cartridge.add(name, x: 14, y: 6, width: 86, height: 20)
         speed.font = UIFont(name: "AvenirNextCondensed-Heavy", size: 17) ?? .boldSystemFont(ofSize: 17)
         speed.textAlignment = .right
-        cartridge.add(speed, x: 110, y: 6, width: 38, height: 20)
+        cartridge.add(speed, x: 118, y: 6, width: 32, height: 20)
         cartridge.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
         cartridge.isAccessibilityElement = true
         cartridge.accessibilityTraits = .button
@@ -56,10 +59,8 @@ final class FilmBar: UIView {
         art.label = label
         name.text = film
         speed.text = label.speed
-        // The speed lies over the pattern: a plate of the label's colour keeps it readable.
         name.textColor = UIColor(rgb: label.ink)
         speed.textColor = UIColor(rgb: label.ink)
-        speed.backgroundColor = UIColor(rgb: label.base)
         cartridge.accessibilityValue = film
     }
 

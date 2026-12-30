@@ -11,6 +11,11 @@ final class FilmArtView: UIView {
         }
     }
 
+    /// The pattern keeps to the right of this share of the width, so that it never runs through the lettering.
+    var patternStart: CGFloat = 0.58
+    /// Width kept plain at the right end, for lettering there.
+    var plainEnd: CGFloat = 0
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -22,7 +27,7 @@ final class FilmArtView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
-        let w = bounds.width, h = bounds.height
+        let w = bounds.width - plainEnd, h = bounds.height
         UIColor(rgb: label.accent).setFill()
         UIColor(rgb: label.accent).setStroke()
 
@@ -37,8 +42,8 @@ final class FilmArtView: UIView {
         func circle(_ center: CGPoint, _ radius: CGFloat) -> CGRect {
             return CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
         }
-        // The patterns stay to the right, so that lettering on the left stays clear.
-        let left = w * 0.55
+        let left = w * patternStart
+        context.clip(to: CGRect(x: left, y: 0, width: w - left, height: h))
 
         switch label.pattern {
         case .plain:
