@@ -55,8 +55,24 @@ final class LearnTests: XCTestCase {
             XCTAssertFalse(lesson.steps.isEmpty, lesson.title)
             for step in lesson.steps { XCTAssertLessThanOrEqual(step.text.count, 80, step.text) }
         }
-        XCTAssertEqual(Set(Situation.all.map { $0.name }).count, 14)
+        XCTAssertEqual(Set(Situation.all.map { $0.name }).count, Situation.all.count)
         for situation in Situation.all { XCTAssertFalse(situation.tip.isEmpty) }
+    }
+
+    func testGuideStartsWithPeopleSelfiesAndScenery() {
+        XCTAssertEqual(Situation.Group.allCases.map { $0.title }, ["People", "Selfies", "Scenery", "Everything else"])
+        for group in Situation.Group.allCases { XCTAssertGreaterThanOrEqual(Situation.all(in: group).count, 4) }
+        XCTAssertEqual(Situation.Group.allCases.flatMap { Situation.all(in: $0) }.count, Situation.all.count)
+    }
+
+    func testSelfiePagesUseTheFrontCameraAndTheOthersTheBack() {
+        for situation in Situation.all {
+            XCTAssertEqual(situation.setup.frontCamera, situation.group == .selfies, situation.name)
+        }
+        // A front camera has no flash on the 5s.
+        for selfie in Situation.all(in: .selfies) { XCTAssertEqual(selfie.setup.flash, .off, selfie.name) }
+        XCTAssertTrue(Situation.all(in: .selfies)[0].setup.summary.hasPrefix("Front camera"))
+        XCTAssertNil(Lesson.all[0].setup.frontCamera)
     }
 
     func testSetupsNameFilmsThatExist() {

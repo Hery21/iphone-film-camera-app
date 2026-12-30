@@ -103,7 +103,7 @@ final class LearnViewController: UITableViewController {
     override func numberOfSections(in tableView: UITableView) -> Int {
         switch shown {
         case .lessons: return levels.count
-        case .guide: return 1
+        case .guide: return Situation.Group.allCases.count
         case .effects: return features.count
         }
     }
@@ -111,7 +111,7 @@ final class LearnViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch shown {
         case .lessons: return levels[section].count
-        case .guide: return Situation.all.count
+        case .guide: return Situation.all(in: Situation.Group.allCases[section]).count
         case .effects: return features[section].count
         }
     }
@@ -121,7 +121,7 @@ final class LearnViewController: UITableViewController {
         case .lessons:
             let done = levels[section].filter(progress.isFinished).count
             return "\(section + 1). \(levels[section][0].level.title)   \(done) of \(levels[section].count)"
-        case .guide: return "I am at …"
+        case .guide: return Situation.Group.allCases[section].title
         case .effects: return section == 0 ? "What the controls do" : "What is in the films"
         }
     }
@@ -152,7 +152,7 @@ final class LearnViewController: UITableViewController {
             cell.imageView?.image = thumbnail(of: lesson.demo)
             cell.accessoryType = progress.isFinished(lesson) ? .checkmark : .disclosureIndicator
         case .guide:
-            let situation = Situation.all[indexPath.row]
+            let situation = self.situation(at: indexPath)
             cell.textLabel?.text = situation.name
             cell.detailTextLabel?.text = situation.setup.summary
             cell.accessoryType = .disclosureIndicator
@@ -162,6 +162,10 @@ final class LearnViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
         }
         return cell
+    }
+
+    private func situation(at indexPath: IndexPath) -> Situation {
+        return Situation.all(in: Situation.Group.allCases[indexPath.section])[indexPath.row]
     }
 
     /// The last frame of the animated example, small.
@@ -188,7 +192,7 @@ final class LearnViewController: UITableViewController {
             page = ManualPageViewController(lesson: levels[indexPath.section][indexPath.row], progress: progress,
                                             darkroom: darkroom, choose: choose)
         case .guide:
-            page = ManualPageViewController(situation: Situation.all[indexPath.row], choose: choose)
+            page = ManualPageViewController(situation: situation(at: indexPath), choose: choose)
         case .effects:
             page = ManualPageViewController(feature: features[indexPath.section][indexPath.row])
         }

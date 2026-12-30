@@ -28,6 +28,8 @@ final class CameraViewController: UIViewController {
     /// nil until the camera is set up.
     private var capabilities: DeviceCapabilities?
     private var position = AVCaptureDevice.Position.back
+    /// Waits for the camera to have flipped.
+    private var pendingSetup: CameraSetup?
     private var zoom: CGFloat = 1
     private var controls = CameraControls()
     /// Whether the manual controls are in place of the film strip.
@@ -203,6 +205,8 @@ final class CameraViewController: UIViewController {
                 self.shutterButton.isEnabled = true
                 self.camera.start()
                 self.previewsAreOld = true
+                if let setup = self.pendingSetup { self.apply(setup) }
+                self.pendingSetup = nil
             case .failure(let error):
                 self.status.text = error.localizedDescription
             }
@@ -346,6 +350,16 @@ final class CameraViewController: UIViewController {
         drawer.isHidden = true
         showLooks()
         showSettings()
+        if let front = setup.frontCamera, front != (position == .front) {
+            // The other camera starts afresh: set it once it is there.
+            pendingSetup = setup
+            flipTapped()
+        } else {
+            apply(setup)
+        }
+    }
+
+    private func apply(_ setup: CameraSetup) {
         change { $0.setUp(setup, metered: metered) }
         // What the task or the tip sets should be in sight.
         isAdjusting = setup.mode != .auto

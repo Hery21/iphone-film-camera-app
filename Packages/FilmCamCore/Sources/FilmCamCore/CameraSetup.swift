@@ -11,10 +11,12 @@ public struct CameraSetup: Equatable {
     public var showsGrid: Bool?
     public var flash: FlashMode?
     public var timer: SelfTimer?
+    /// nil leaves the camera that is in use.
+    public var frontCamera: Bool?
 
     public init(mode: CameraControls.Mode = .auto, shutter: Double? = nil, iso: Double? = nil, bias: Float = 0,
                 kelvin: Float? = nil, lookName: String? = nil, showsGrid: Bool? = nil, flash: FlashMode? = nil,
-                timer: SelfTimer? = nil) {
+                timer: SelfTimer? = nil, frontCamera: Bool? = nil) {
         self.mode = mode
         self.shutter = shutter
         self.iso = iso
@@ -24,6 +26,7 @@ public struct CameraSetup: Equatable {
         self.showsGrid = showsGrid
         self.flash = flash
         self.timer = timer
+        self.frontCamera = frontCamera
     }
 
     public var summary: String {
@@ -31,6 +34,7 @@ public struct CameraSetup: Equatable {
         if let shutter = shutter { dial += " " + ExposureMath.shutterLabel(shutter) }
         if let iso = iso { dial += " \(Int(iso))" }
         let parts: [String?] = [
+            frontCamera == true ? "Front camera" : nil,
             dial,
             bias == 0 ? nil : ExposureControl.biasLabel(bias),
             kelvin.map { "\(Int($0)) K" },
