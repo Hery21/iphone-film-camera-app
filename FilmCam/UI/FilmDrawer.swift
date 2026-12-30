@@ -111,6 +111,9 @@ extension FilmDrawer: UICollectionViewDataSource, UICollectionViewDelegate {
 private final class CanisterCell: UICollectionViewCell {
 
     private let paper = UIView()
+    private let art = FilmArtView()
+    private let speed = UILabel()
+    private let kind = UILabel()
     private let picture = UIImageView()
     private let name = UILabel()
     private let blurb = UILabel()
@@ -127,33 +130,44 @@ private final class CanisterCell: UICollectionViewCell {
             cap.cornerRadius = 7
             contentView.layer.addSublayer(cap)
         }
-        paper.backgroundColor = Theme.cream
-        paper.layer.borderColor = Theme.accent.cgColor
+        paper.layer.borderColor = UIColor.white.cgColor
+        paper.clipsToBounds = true
         contentView.add(paper, x: 4, y: 14, width: 80, height: 100)
+        paper.add(art, x: 0, y: 0, width: 80, height: 30)
+        speed.font = UIFont(name: "AvenirNextCondensed-Heavy", size: 19) ?? .boldSystemFont(ofSize: 19)
+        paper.add(speed, x: 5, y: 1, width: 44, height: 20)
+        kind.font = Paper.text(7, bold: true)
+        paper.add(kind, x: 5, y: 19, width: 48, height: 10)
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         picture.backgroundColor = UIColor(white: 0.55, alpha: 1)
-        paper.add(picture, x: 4, y: 4, width: 72, height: 64)
+        paper.add(picture, x: 4, y: 30, width: 72, height: 42)
         name.font = Paper.text(11, bold: true)
-        name.textColor = Theme.ink
         name.textAlignment = .center
         name.adjustsFontSizeToFitWidth = true
-        paper.add(name, x: 2, y: 71, width: 76, height: 15)
+        paper.add(name, x: 2, y: 73, width: 76, height: 15)
         blurb.font = Paper.text(9)
-        blurb.adjustsFontSizeToFitWidth = true
-        blurb.textColor = Theme.ink.withAlphaComponent(0.7)
         blurb.textAlignment = .center
-        paper.add(blurb, x: 2, y: 86, width: 76, height: 12)
+        blurb.adjustsFontSizeToFitWidth = true
+        paper.add(blurb, x: 2, y: 87, width: 76, height: 12)
         isAccessibilityElement = true
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(_ look: FilmLookParams, sample: UIImage?, isFavorite: Bool, isSelected: Bool) {
+        let label = look.label
+        let ink = UIColor(rgb: label.ink)
+        paper.backgroundColor = UIColor(rgb: label.base)
+        art.label = label
+        speed.text = label.speed
+        kind.text = label.kind
+        for text in [speed, kind, name, blurb] { text.textColor = ink }
         name.text = isFavorite ? "★ " + look.name : look.name
         blurb.text = look.blurb
         picture.image = sample
         paper.layer.borderWidth = isSelected ? 3 : 0
+        transform = isSelected ? CGAffineTransform(scaleX: 1.06, y: 1.06) : .identity
         accessibilityLabel = look.name
         accessibilityValue = sample == nil ? "empty" : "with preview"
         accessibilityTraits = isSelected ? [.button, .selected] : .button

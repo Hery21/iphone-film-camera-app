@@ -9,7 +9,9 @@ final class FilmBar: UIView {
     var onStep: (Int) -> Void = { _ in }
     var onOpen: () -> Void = {}
 
+    private let art = FilmArtView()
     private let name = UILabel()
+    private let speed = UILabel()
     private let cartridge = UIControl()
 
     init() {
@@ -32,19 +34,14 @@ final class FilmBar: UIView {
             end.cornerRadius = 3
             cartridge.layer.addSublayer(end)
         }
-        let paper = UIView()
-        paper.backgroundColor = Theme.cream
-        paper.isUserInteractionEnabled = false
-        cartridge.add(paper, x: 8, y: 4, width: 146, height: 24)
-        for (index, color) in Theme.stripes.enumerated() {
-            let stripe = UIView()
-            stripe.backgroundColor = color
-            paper.add(stripe, x: 118 + CGFloat(index) * 8, y: 0, width: 5, height: 24)
-        }
+        art.layer.cornerRadius = 2
+        cartridge.add(art, x: 8, y: 4, width: 146, height: 24)
         name.font = Paper.text(13, bold: true)
-        name.textColor = Theme.ink
         name.adjustsFontSizeToFitWidth = true
-        paper.add(name, x: 7, y: 2, width: 108, height: 20)
+        cartridge.add(name, x: 15, y: 6, width: 96, height: 20)
+        speed.font = UIFont(name: "AvenirNextCondensed-Heavy", size: 17) ?? .boldSystemFont(ofSize: 17)
+        speed.textAlignment = .right
+        cartridge.add(speed, x: 110, y: 6, width: 38, height: 20)
         cartridge.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
         cartridge.isAccessibilityElement = true
         cartridge.accessibilityTraits = .button
@@ -55,7 +52,14 @@ final class FilmBar: UIView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(_ film: String) {
+        let label = FilmLookParams.named(film).label
+        art.label = label
         name.text = film
+        speed.text = label.speed
+        // The speed lies over the pattern: a plate of the label's colour keeps it readable.
+        name.textColor = UIColor(rgb: label.ink)
+        speed.textColor = UIColor(rgb: label.ink)
+        speed.backgroundColor = UIColor(rgb: label.base)
         cartridge.accessibilityValue = film
     }
 
