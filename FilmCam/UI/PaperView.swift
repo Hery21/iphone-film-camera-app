@@ -7,7 +7,7 @@ final class PaperView: UIView {
 
     static let size = CGSize(width: 414, height: 736)
     /// Where the camera's cream body begins, below the viewfinder.
-    static let bodyTop: CGFloat = 528
+    static let bodyTop: CGFloat = 556
 
     private(set) var scale: CGFloat = 1
 

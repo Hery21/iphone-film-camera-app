@@ -4,7 +4,7 @@ import UIKit
 /// A wooden drawer of film cartridges, each showing the scene in its film. Hold one to make it a favourite.
 final class FilmDrawer: UIView {
 
-    static let size = CGSize(width: 414, height: 534)
+    static let size = CGSize(width: 414, height: 592)
 
     var onSelect: (_ name: String) -> Void = { _ in }
     var onStrength: (Double) -> Void = { _ in }

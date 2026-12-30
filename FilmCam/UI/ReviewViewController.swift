@@ -167,31 +167,31 @@ final class ReviewViewController: UIViewController {
         sheet.backgroundColor = Theme.leather
         let body = UIView()
         body.backgroundColor = Theme.cream
-        sheet.add(body, x: 0, y: 570, width: 414, height: 166)
+        sheet.add(body, x: 0, y: 590, width: 414, height: 146)
 
         closeButton.setBackgroundImage(UIImage(named: "knob"), for: .normal)
         closeButton.accessibilityLabel = "Close"
-        sheet.add(closeButton, x: 14, y: 6, width: 58, height: 58)
-        sheet.add(UIImageView(image: UIImage(named: "lens")), x: 175, y: 0, width: 64, height: 72)
+        sheet.add(closeButton, x: 16, y: 7, width: 46, height: 46)
+        sheet.add(UIImageView(image: UIImage(named: "lens")), x: 181, y: 0, width: 52, height: 58)
         caption.font = Paper.text(14, bold: true)
         caption.textColor = .white
         caption.textAlignment = .right
         caption.adjustsFontSizeToFitWidth = true
-        sheet.add(caption, x: 250, y: 12, width: 148, height: 48)
+        sheet.add(caption, x: 250, y: 7, width: 148, height: 46)
 
         picture.contentMode = .scaleAspectFit
         picture.isUserInteractionEnabled = true
-        sheet.add(picture, x: 14, y: 76, width: 386, height: 486)
-        sheet.add(filmBar, x: 82, y: 578, width: FilmBar.size.width, height: FilmBar.size.height)
+        sheet.add(picture, x: 8, y: 62, width: 398, height: 522)
+        sheet.add(filmBar, x: 82, y: 596, width: FilmBar.size.width, height: FilmBar.size.height)
         let label = UILabel()
         label.text = "Strength"
         label.font = Paper.text(13, bold: true)
         label.textColor = Theme.ink
-        sheet.add(label, x: 40, y: 622, width: 70, height: 34)
-        sheet.add(strength, x: 116, y: 623, width: 258, height: 32)
-        sheet.add(deleteButton, x: 40, y: 670, width: 150, height: 50)
-        sheet.add(saveButton, x: 224, y: 670, width: 150, height: 50)
+        sheet.add(label, x: 40, y: 638, width: 70, height: 32)
+        sheet.add(strength, x: 116, y: 638, width: 258, height: 32)
+        sheet.add(deleteButton, x: 40, y: 680, width: 150, height: 46)
+        sheet.add(saveButton, x: 224, y: 680, width: 150, height: 46)
         drawer.isHidden = true
-        sheet.add(drawer, x: 0, y: 72, width: FilmDrawer.size.width, height: FilmDrawer.size.height)
+        sheet.add(drawer, x: 0, y: 60, width: FilmDrawer.size.width, height: FilmDrawer.size.height)
     }
 }
