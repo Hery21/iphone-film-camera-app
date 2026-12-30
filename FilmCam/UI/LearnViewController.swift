@@ -155,6 +155,7 @@ final class LearnViewController: UITableViewController {
             let situation = self.situation(at: indexPath)
             cell.textLabel?.text = situation.name
             cell.detailTextLabel?.text = situation.setup.summary
+            cell.imageView?.image = thumbnail(of: situation.demo)
             cell.accessoryType = .disclosureIndicator
         case .effects:
             cell.textLabel?.text = features[indexPath.section][indexPath.row].name
@@ -171,7 +172,9 @@ final class LearnViewController: UITableViewController {
     /// The last frame of the animated example, small.
     private func thumbnail(of demo: String) -> UIImage? {
         if let cached = thumbnails[demo] { return cached }
-        guard let sheet = UIImage(named: "demo-\(demo).jpg")?.cgImage,
+        // Not by name: that would keep every large sheet in memory.
+        guard let path = Bundle.main.path(forResource: "demo-\(demo)", ofType: "jpg"),
+              let sheet = UIImage(contentsOfFile: path)?.cgImage,
               let frame = sheet.cropping(to: CGRect(x: 0, y: sheet.height - sheet.height / 12,
                                                     width: sheet.width, height: sheet.height / 12)) else { return nil }
         let size = CGSize(width: 66, height: 44)

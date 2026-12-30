@@ -86,6 +86,22 @@ final class LearnTests: XCTestCase {
         }
     }
 
+    func testEveryPageShowsItsOwnAdvice() {
+        XCTAssertEqual(Set(Situation.all.map { $0.demo }).count, Situation.all.count)
+        XCTAssertEqual(Set(Lesson.all.map { $0.demo }).count, Lesson.all.count)
+    }
+
+    /// Steps are to be read: slowly, and in order again and again. Everything else swings forth and back.
+    func testStepsPlayInOrderAndSlideShowsSwing() {
+        let steps = DemoPlayback(demo: "selfie"), slide = DemoPlayback(demo: "brightness")
+        XCTAssertGreaterThanOrEqual(steps.interval * 4, 1.8)
+        XCTAssertEqual((0..<16).map(steps.frame), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 11, 0, 1])
+        XCTAssertEqual((0..<32).map(slide.frame),
+                       Array(0...11) + Array(repeating: 11, count: 5) + (0...10).reversed() + [0, 0, 0, 0])
+        let used = Set(Lesson.all.map { $0.demo } + Situation.all.map { $0.demo } + Feature.all.map { $0.demo })
+        XCTAssertTrue(DemoPlayback.steps.isSubset(of: used), "\(DemoPlayback.steps.subtracting(used))")
+    }
+
     /// The animations are images of the app, rendered by art/demos.py.
     func testEveryPageHasItsAnimation() {
         let resources = URL(fileURLWithPath: #file).deletingLastPathComponent()

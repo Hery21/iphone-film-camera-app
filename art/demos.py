@@ -135,7 +135,7 @@ def grain(a, k):
 
 # Drawing
 
-def finish(a, label='', note='', meter=None):
+def finish(a, label='', note='', meter=None, ok=None):
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8'))
     d = ImageDraw.Draw(im, 'RGBA')
     if label:
@@ -146,6 +146,11 @@ def finish(a, label='', note='', meter=None):
         d.text((24, H - h - 10 + 21), label, PAPER, f, 'lm')
         if note:
             d.text((24, H - 26), note, (226, 214, 194), g, 'lm')
+    if ok is not None:
+        d.ellipse((12, 12, 56, 56), fill=(46, 125, 72) if ok else (190, 48, 36), outline=PAPER, width=3)
+        d.line([(23, 35), (31, 43), (46, 25)] if ok else [(25, 25), (43, 43)], PAPER, 5, joint='curve')
+        if not ok:
+            d.line([(43, 25), (25, 43)], PAPER, 5)
     if meter is not None:
         x0, y0 = W - 176, 16
         d.rounded_rectangle((x0, y0, W - 12, y0 + 46), 8, fill=(182, 193, 162))
@@ -281,12 +286,6 @@ ISOS = [32, 50, 100, 160, 200, 320, 400, 640, 800, 1250, 1600, 3200]
 
 # The examples
 
-def closer():
-    im = photo('coffee')
-    for t in T:
-        yield finish(crop(im, 1 + 1.25 * t, .5, .47), 'One step closer' if t < .5 else 'Closer still')
-
-
 def focus():
     a = arr(photo('coffee'))
     levels = [gaussian_filter(a, (s, s, 0)) for s in np.linspace(0, 7, 15)]
@@ -379,7 +378,7 @@ def snowman():
     a = snow()
     for t in T:
         ev = 1.3 * t
-        yield finish(expose(a, ev - 1.3), 'AUTO: grey snow' if t < .15 else f'+{ev:.1f} EV', '' if t < .15 else 'white again' if t > .8 else 'turn the wheel up')
+        yield finish(expose(a, ev - 1.3), 'AUTO: grey snow' if t < .15 else f'+{ev:.1f} EV', '' if t < .15 else 'white again' if t > .8 else 'drag LIGHT up')
 
 
 def white_balance():
@@ -418,59 +417,6 @@ def hours():
         yield finish(keys[i][1] * (1 - m) + keys[i + 1][1] * m, keys[i + (m > .5)][0], 'the same place, simulated')
 
 
-def figure(d, s, x, ground, h, color):
-    r = h * .11
-    d.ellipse([(x - r) * s, (ground - h) * s, (x + r) * s, (ground - h + 2 * r) * s], fill=color)
-    d.rounded_rectangle([(x - h * .16) * s, (ground - h + 2.1 * r) * s, (x + h * .16) * s, (ground - h * .42) * s],
-                        int(h * .12 * s), fill=color)
-    for leg in (-.09, .09):
-        d.line([(x + h * leg * .6) * s, (ground - h * .45) * s, (x + h * leg) * s, ground * s], fill=color,
-               width=int(h * .085 * s))
-
-
-def angle():
-    """Seen from the side: the phone above the eyes, level with them, and at the waist."""
-    spots = [(78, 'A little above', 'kind to faces and selfies'), (112, 'At eye level', 'natural; bend for children'),
-             (222, 'From low', 'tall and strong, shows the chin')]
-    for i in range(N):
-        y, name, note = spots[i // 4]
-
-        def paint(d, s):
-            d.rectangle((0, 0, 2000, 2000), fill='#e9e1cf')
-            d.rectangle((0, 292 * s, 2000, 2000), fill='#b9a88a')
-            figure(d, s, 350, 292, 210, '#3f5a70')
-            eye = (342, 100)
-            phone = (110, y)
-            for k in range(14):
-                a, b = k / 14, (k + .5) / 14
-                d.line([(phone[0] + (eye[0] - phone[0]) * a) * s, (phone[1] + (eye[1] - phone[1]) * a) * s,
-                        (phone[0] + (eye[0] - phone[0]) * b) * s, (phone[1] + (eye[1] - phone[1]) * b) * s],
-                       fill='#d9402f', width=3 * s)
-            d.rounded_rectangle([96 * s, (y - 28) * s, 116 * s, (y + 28) * s], 5 * s, fill='#1c1a17')
-        yield finish(draw(paint), name, note)
-
-
-def place():
-    """A frame with the grid: the person in the middle, on a side line, near with the view behind."""
-    spots = [(240, 190, 'In the middle', 'calm, formal'), (320, 190, 'On a side line', 'space where they look'),
-             (320, 300, 'Near, with the view', 'both are clear')]
-    for i in range(N):
-        x, h, name, note = spots[i // 4]
-
-        def paint(d, s):
-            d.rectangle((0, 0, 2000, 2000), fill='#a9cfdd')
-            d.ellipse([330 * s, 60 * s, 380 * s, 110 * s], fill='#ffe3a3')
-            d.polygon([(u * s, v * s) for u, v in ((0, 230), (150, 130), (260, 215), (360, 150), (480, 225), (480, 320), (0, 320))],
-                      fill='#5f7d6b')
-            d.rectangle((0, 236 * s, 2000, 2000), fill='#8aa06a')
-            # Eyes on the upper line.
-            figure(d, s, x, 107 + .89 * h, h, '#b4432f')
-            for k in (1, 2):
-                d.line((k * 160 * s, 0, k * 160 * s, 320 * s), fill='#ffffff', width=s)
-                d.line((0, k * 107 * s, 480 * s, k * 107 * s), fill='#ffffff', width=s)
-        yield finish(draw(paint), name, note)
-
-
 def layers():
     a = arr(photo('temple'))
     def paint(d, s):
@@ -495,19 +441,6 @@ def story():
     for i, _ in enumerate(T):
         scale, x, y, name = ((1, .5, .5, 'Wide: where we are'), (2, .5, .55, 'Medium: what is there'), (4.2, .5, .36, 'Detail'))[i // 4]
         yield finish(crop(im, scale * (1 + .03 * (i % 4)), x, y), name)
-
-
-def roll():
-    look, tiles = films()['Classic Chrome'], []
-    for name, spots in (('temple', ((1, .5, .5), (2, .3, .6), (2.6, .5, .4))), ('coffee', ((1, .5, .5), (2, .5, .5), (2.4, .75, .5))),
-                        ('cat', ((1, .5, .5), (2, .45, .4), (2.4, .6, .3))), ('flower', ((1, .5, .5), (1.8, .4, .5), (3, .5, .5)))):
-        for s in spots:
-            tiles.append(Image.fromarray((film(crop(photo(name), *s), look) * 255).astype('uint8')).resize((105, 70), Image.LANCZOS))
-    sheet = Image.new('RGB', (W, H), (18, 17, 16))
-    order = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11]
-    for i in range(N):
-        sheet.paste(tiles[order[i]], (18 + i % 4 * 113, 16 + i // 4 * 78))
-        yield finish(np.asarray(sheet, float) / 255, f'{i + 1} / 12', 'one film, one theme')
 
 
 def zoomed():
@@ -571,10 +504,10 @@ def fade(a, k):
 
 
 DEMOS = {
-    'closer': closer, 'focus': focus, 'level': level, 'brightness': brightness, 'light': light, 'shutter': shutter,
+    'focus': focus, 'level': level, 'brightness': brightness, 'light': light, 'shutter': shutter,
     'shake': shake, 'panning': panning, 'iso': iso, 'triangle': triangle, 'meter': meter, 'snow': snowman,
     'balance': white_balance, 'film': film_names, 'mono': mono, 'hours': hours, 'layers': layers, 'story': story,
-    'roll': roll, 'angle': angle, 'place': place, 'zoom': zoomed, 'flash': flash, 'shape': shape, 'strength': strength,
+    'zoom': zoomed, 'flash': flash, 'shape': shape, 'strength': strength,
     'grain': amount('Grain', grain, lambda: arr(photo('cat'))),
     'glow': amount('Glow', lambda a, k: halation(a, k, .75), night),
     'leak': amount('Light leak', leak, lambda: arr(photo('temple'))),
@@ -584,6 +517,8 @@ DEMOS = {
 }
 
 if __name__ == '__main__':
+    from scenes import SCENES
+    DEMOS.update(SCENES)
     for name in sys.argv[1:] or DEMOS:
         sheet = Image.new('RGB', (W, H * N))
         for i, frame in enumerate(DEMOS[name]()):

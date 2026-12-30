@@ -76,9 +76,9 @@ public struct Lesson {
 
     /// The animated example, see art/demos.py.
     public var demo: String {
-        return ["closer", "focus", "level", "brightness", "light", "shutter", "shutter", "shake", "panning", "iso",
-                "triangle", "meter", "snow", "balance", "film", "mono", "hours", "layers", "story", "roll",
-                "light", "angle", "place", "layers"][number - 1]
+        return ["closer", "focus", "thirds", "brightness", "light", "freeze", "shutter", "shake", "panning", "iso",
+                "triangle", "meter", "whiteblack", "balance", "film", "mono", "hours", "layers", "story", "roll",
+                "window", "angle", "place", "horizon"][number - 1]
     }
 }
 

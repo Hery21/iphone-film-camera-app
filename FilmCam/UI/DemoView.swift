@@ -1,13 +1,13 @@
+import FilmCamCore
 import UIKit
 
-/// An animated example. Plays forth and back by itself; drag across it to look at each step, tap to play or pause.
+/// An animated example. Plays by itself, see `DemoPlayback`; drag across it to look at each step, tap to play or pause.
 final class DemoView: UIView, UIGestureRecognizerDelegate {
 
-    /// As rendered by art/demos.py: this many frames on top of each other.
-    private static let frames = 12
-    /// How long the first and the last frame stay, in steps.
-    private static let rest = 5
+    /// The frames are on top of each other in the image.
+    private static let frames = DemoPlayback.frames
 
+    private let playback: DemoPlayback
     private let marker = UIView()
     private var timer: Timer?
     private var tick = 0
@@ -16,6 +16,7 @@ final class DemoView: UIView, UIGestureRecognizerDelegate {
     }
 
     init(named name: String) {
+        playback = DemoPlayback(demo: name)
         super.init(frame: .zero)
         layer.contents = UIImage(named: "demo-\(name).jpg")?.cgImage
         layer.cornerRadius = 8
@@ -61,7 +62,7 @@ final class DemoView: UIView, UIGestureRecognizerDelegate {
     private func play() {
         pause()
         tick = frameIndex
-        timer = Timer.scheduledTimer(withTimeInterval: 0.18, repeats: true) { [weak self] _ in self?.step() }
+        timer = Timer.scheduledTimer(withTimeInterval: playback.interval, repeats: true) { [weak self] _ in self?.step() }
     }
 
     private func pause() {
@@ -69,12 +70,9 @@ final class DemoView: UIView, UIGestureRecognizerDelegate {
         timer = nil
     }
 
-    /// Forth, a rest, back, a rest.
     private func step() {
-        let last = DemoView.frames - 1
-        tick = (tick + 1) % (2 * (last + DemoView.rest))
-        let back = last + DemoView.rest
-        frameIndex = tick < back ? min(tick, last) : max(last - (tick - back), 0)
+        tick += 1
+        frameIndex = playback.frame(at: tick)
     }
 
     // MARK: Touch
