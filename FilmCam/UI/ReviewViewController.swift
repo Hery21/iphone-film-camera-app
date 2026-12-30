@@ -1,7 +1,7 @@
 import FilmCamCore
 import UIKit
 
-/// My photos: the kept photos as instant prints, newest first. Swipe between them; give one another film and save
+/// My photos: the kept photos, newest first. Swipe between them; give one another film and save
 /// a copy.
 final class ReviewViewController: UIViewController {
 
@@ -14,7 +14,7 @@ final class ReviewViewController: UIViewController {
     private var needsProof = false
 
     private let sheet = PaperView()
-    private let print = InstantPrint()
+    private let picture = UIImageView()
     private let caption = UILabel()
     private let filmBar = FilmBar()
     private let drawer = FilmDrawer()
@@ -56,7 +56,7 @@ final class ReviewViewController: UIViewController {
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
             let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped))
             swipe.direction = direction
-            print.addGestureRecognizer(swipe)
+            picture.addGestureRecognizer(swipe)
         }
         reload()
     }
@@ -110,7 +110,6 @@ final class ReviewViewController: UIViewController {
         let edit = photos[index].edit
         filmBar.show(edit.look.name)
         drawer.select(edit.look.name, strength: edit.strength)
-        print.name = edit.look.name
         strength.value = Float(edit.strength)
         strength.isEnabled = edit.look != .original
     }
@@ -121,10 +120,7 @@ final class ReviewViewController: UIViewController {
         needsProof = false
         darkroom.proof(of: photos[index], longSide: 800) { [weak self] image in
             guard let self = self else { return }
-            self.print.photo.image = image
-            if let size = image?.size {
-                self.print.fit(shape: size, in: CGRect(x: 30, y: 88, width: 354, height: 386))
-            }
+            self.picture.image = image
             self.isProofing = false
             if self.needsProof, self.photos.indices.contains(self.index) { self.updateProof() }
         }
@@ -183,9 +179,9 @@ final class ReviewViewController: UIViewController {
         caption.adjustsFontSizeToFitWidth = true
         sheet.add(caption, x: 250, y: 12, width: 148, height: 48)
 
-        print.isUserInteractionEnabled = true
-        print.transform = CGAffineTransform(rotationAngle: -0.02)
-        sheet.addSubview(print)
+        picture.contentMode = .scaleAspectFit
+        picture.isUserInteractionEnabled = true
+        sheet.add(picture, x: 14, y: 80, width: 386, height: 400)
         sheet.add(filmBar, x: 40, y: 506, width: FilmBar.size.width, height: FilmBar.size.height)
         let label = UILabel()
         label.text = "Strength"

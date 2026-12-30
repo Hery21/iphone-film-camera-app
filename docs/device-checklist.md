@@ -33,7 +33,7 @@ Add a line in the same commit as the feature it covers.
 - ☐ Flip (red button) and flash (top right) work; the flash glows when on.
 - ☐ The cartridge's arrows step through the films. A tap opens the drawer; previews appear one by one.
 - ☐ The strength slider under the drawer works. Holding a cartridge adds and removes its ★.
-- ☐ After a shot the print slides out and develops; the shutter stays usable. "Change film" opens the photo.
+- ☐ After a shot nothing covers the viewfinder. The thumbnail opens the photo, shown without a paper border.
 - ☐ AUTO, S, ISO, M are easy to hit. ☰ opens values, ruler, Timer, Shape and Grid; the shutter stays free.
 
 ## Learn

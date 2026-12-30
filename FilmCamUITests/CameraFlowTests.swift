@@ -63,10 +63,6 @@ final class CameraFlowTests: XCTestCase {
 
         app.buttons["Take photo"].tap()
         allowSaving()
-        XCTAssertTrue(app.buttons["Keep"].waitForExistence(timeout: 15))
-        sleep(1)
-        try screenshot("25-developing")
-        app.buttons["Keep"].tap()
         let thumbnail = app.buttons["Last photo"]
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: thumbnail)
         waitForExpectations(timeout: 15)

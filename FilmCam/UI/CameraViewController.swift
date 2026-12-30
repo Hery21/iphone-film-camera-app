@@ -61,7 +61,6 @@ final class CameraViewController: UIViewController {
     private let modeSwitch = ModeSwitch()
     private let panel = AdjustPanel()
     private let drawer = FilmDrawer()
-    private let developing = DevelopingView()
     private let reticle = UIView(frame: CGRect(x: 0, y: 0, width: 72, height: 72))
     private let status = Theme.label(15)
     private let countdownLabel = Theme.label(120)
@@ -108,7 +107,6 @@ final class CameraViewController: UIViewController {
             self.settings.toggleFavorite(name)
             self.showLooks()
         }
-        developing.onChangeFilm = { [weak self] in self?.thumbnailTapped() }
         modeSwitch.onSelect = { [weak self] mode in
             guard let self = self else { return }
             self.drawer.isHidden = true
@@ -223,7 +221,6 @@ final class CameraViewController: UIViewController {
 
     private func capture() {
         guard capabilities != nil, !isCapturing else { return }
-        developing.dismiss()
         drawer.isHidden = true
         isCapturing = true
         camera.capturePhoto(flash: settings.flash)
@@ -297,7 +294,6 @@ final class CameraViewController: UIViewController {
 
     private func openDrawer() {
         guard drawer.isHidden else { return drawer.isHidden = true }
-        developing.dismiss()
         drawer.isHidden = false
         drawer.select(settings.look.name, strength: settings.lookStrength)
         // Drawn only when asked for: eighteen previews are work for an old phone.
@@ -308,7 +304,6 @@ final class CameraViewController: UIViewController {
     }
 
     @objc private func thumbnailTapped() {
-        developing.dismiss()
         drawer.isHidden = true
         let review = ReviewViewController(darkroom: darkroom, settings: settings)
         review.modalPresentationStyle = .fullScreen
@@ -554,7 +549,6 @@ final class CameraViewController: UIViewController {
         // Over everything between the camera's top and the shutter.
         drawer.isHidden = true
         sheet.add(drawer, x: 0, y: 72, width: FilmDrawer.size.width, height: FilmDrawer.size.height)
-        sheet.add(developing, x: 0, y: 72, width: DevelopingView.size.width, height: DevelopingView.size.height)
     }
 }
 
@@ -596,20 +590,9 @@ extension CameraViewController: CameraServiceDelegate {
             self?.previewsAreOld = true
             self?.status.text = error.map { "Not saved to Photos: \($0.localizedDescription)" }
             guard let kept = kept else { return }
-            // In a lesson's last shot the lesson's page comes up instead.
-            let finishesLesson = self?.learning.current != nil
             self?.check(Shot(photoID: kept.id, date: edit.date, mode: controls.mode, exposure: exposure,
                              bias: controls.bias, kelvin: controls.manual.kelvin, meterError: meterError, focus: focus,
                              tilt: tilt, showsGrid: self?.settings.showsGrid ?? false, lookName: edit.lookName))
-            if !finishesLesson { self?.develop(kept) }
-        }
-    }
-
-    private func develop(_ photo: StoredPhoto) {
-        guard presentedViewController == nil, drawer.isHidden else { return }
-        darkroom.proof(of: photo, longSide: 600) { [weak self] image in
-            guard let self = self, let image = image, self.presentedViewController == nil else { return }
-            self.developing.develop(image, film: photo.edit.look.name)
         }
     }
 
