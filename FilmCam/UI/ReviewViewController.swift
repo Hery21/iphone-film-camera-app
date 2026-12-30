@@ -167,7 +167,7 @@ final class ReviewViewController: UIViewController {
         sheet.backgroundColor = Theme.leather
         let body = UIView()
         body.backgroundColor = Theme.cream
-        sheet.add(body, x: 0, y: 490, width: 414, height: 246)
+        sheet.add(body, x: 0, y: 570, width: 414, height: 166)
 
         closeButton.setBackgroundImage(UIImage(named: "knob"), for: .normal)
         closeButton.accessibilityLabel = "Close"
@@ -181,16 +181,16 @@ final class ReviewViewController: UIViewController {
 
         picture.contentMode = .scaleAspectFit
         picture.isUserInteractionEnabled = true
-        sheet.add(picture, x: 14, y: 80, width: 386, height: 400)
-        sheet.add(filmBar, x: 40, y: 506, width: FilmBar.size.width, height: FilmBar.size.height)
+        sheet.add(picture, x: 14, y: 76, width: 386, height: 486)
+        sheet.add(filmBar, x: 82, y: 578, width: FilmBar.size.width, height: FilmBar.size.height)
         let label = UILabel()
         label.text = "Strength"
         label.font = Paper.text(13, bold: true)
         label.textColor = Theme.ink
-        sheet.add(label, x: 40, y: 578, width: 70, height: 36)
-        sheet.add(strength, x: 116, y: 580, width: 258, height: 32)
-        sheet.add(deleteButton, x: 40, y: 644, width: 150, height: 52)
-        sheet.add(saveButton, x: 224, y: 644, width: 150, height: 52)
+        sheet.add(label, x: 40, y: 622, width: 70, height: 34)
+        sheet.add(strength, x: 116, y: 623, width: 258, height: 32)
+        sheet.add(deleteButton, x: 40, y: 670, width: 150, height: 50)
+        sheet.add(saveButton, x: 224, y: 670, width: 150, height: 50)
         drawer.isHidden = true
         sheet.add(drawer, x: 0, y: 72, width: FilmDrawer.size.width, height: FilmDrawer.size.height)
     }

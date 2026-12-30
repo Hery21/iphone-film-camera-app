@@ -19,10 +19,10 @@ final class FilmDrawer: UIView {
 
     init() {
         let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: 116, height: 160)
+        layout.itemSize = CGSize(width: 88, height: 128)
         layout.minimumLineSpacing = 12
         layout.minimumInteritemSpacing = 10
-        layout.sectionInset = UIEdgeInsets(top: 12, left: 22, bottom: 12, right: 22)
+        layout.sectionInset = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
         list = UICollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(frame: CGRect(origin: .zero, size: FilmDrawer.size))
         backgroundColor = Theme.wood
@@ -117,32 +117,33 @@ private final class CanisterCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        for y in [CGFloat(0), 140] {
+        for y in [CGFloat(0), 110] {
             let cap = CAGradientLayer()
             cap.colors = [UIColor(white: 0.1, alpha: 1), UIColor(white: 0.42, alpha: 1),
                           UIColor(white: 0.05, alpha: 1)].map { $0.cgColor }
             cap.startPoint = CGPoint(x: 0, y: 0.5)
             cap.endPoint = CGPoint(x: 1, y: 0.5)
-            cap.frame = CGRect(x: 0, y: y, width: 116, height: 20)
+            cap.frame = CGRect(x: 0, y: y, width: 88, height: 18)
             cap.cornerRadius = 7
             contentView.layer.addSublayer(cap)
         }
         paper.backgroundColor = Theme.cream
         paper.layer.borderColor = Theme.accent.cgColor
-        contentView.add(paper, x: 5, y: 16, width: 106, height: 128)
+        contentView.add(paper, x: 4, y: 14, width: 80, height: 100)
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         picture.backgroundColor = UIColor(white: 0.55, alpha: 1)
-        paper.add(picture, x: 6, y: 6, width: 94, height: 82)
-        name.font = Paper.text(12, bold: true)
+        paper.add(picture, x: 4, y: 4, width: 72, height: 64)
+        name.font = Paper.text(11, bold: true)
         name.textColor = Theme.ink
         name.textAlignment = .center
         name.adjustsFontSizeToFitWidth = true
-        paper.add(name, x: 3, y: 91, width: 100, height: 17)
-        blurb.font = Paper.text(10)
+        paper.add(name, x: 2, y: 71, width: 76, height: 15)
+        blurb.font = Paper.text(9)
+        blurb.adjustsFontSizeToFitWidth = true
         blurb.textColor = Theme.ink.withAlphaComponent(0.7)
         blurb.textAlignment = .center
-        paper.add(blurb, x: 3, y: 108, width: 100, height: 14)
+        paper.add(blurb, x: 2, y: 86, width: 76, height: 12)
         isAccessibilityElement = true
     }
 

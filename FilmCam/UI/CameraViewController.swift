@@ -70,7 +70,6 @@ final class CameraViewController: UIViewController {
     private lazy var timerKey = Theme.key("Timer", dark: false, size: 14, target: self, action: #selector(timerTapped))
     private lazy var shapeKey = Theme.key("Shape", dark: false, size: 14, target: self, action: #selector(shapeTapped))
     private lazy var gridKey = Theme.key("Grid", dark: false, size: 14, target: self, action: #selector(gridTapped))
-    private let keys = UIView()
     /// The task of the current lesson, above the viewfinder. A tap opens the lesson.
     private lazy var taskButton = Theme.key("", dark: false, size: 14, target: self, action: #selector(taskTapped))
     private lazy var stopLessonButton = Theme.key("End", dark: true, size: 13, target: self,
@@ -453,7 +452,7 @@ final class CameraViewController: UIViewController {
         panel.show(controls, metered: metered, error: meterError, limits: capabilities?.exposure)
     }
 
-    /// A lesson's task takes a strip above the viewfinder. The manual controls take none of it: they fit on the body.
+    /// A lesson's task takes a strip above the viewfinder. The manual controls take none of it.
     private func fitFinder() {
         let top: CGFloat = learning.task == nil ? 74 : 124
         // The camera's frames are 3:4; the viewfinder takes the shape of what is kept of them.
@@ -464,13 +463,13 @@ final class CameraViewController: UIViewController {
         preview.frame = CGRect(x: 6, y: 6, width: picture.width, height: picture.height)
     }
 
+    /// With the manual controls open, the modes take the top row, the values and ruler the body, and timer, shape
+    /// and grid the places beside the shutter.
     private func showPanels() {
         panel.isHidden = !isAdjusting
-        keys.isHidden = !isAdjusting
-        filmBar.isHidden = isAdjusting
-        // Timer, shape and grid take the lens's place between the red button and the flash.
-        lens.isHidden = isAdjusting
-        modeSwitch.frame.origin.y = isAdjusting ? 480 : 556
+        for key in [timerKey, shapeKey, gridKey] { key.isHidden = !isAdjusting }
+        for view in [filmBar, flipButton, lens, flashButton, thumbnail, learnButton] { view.isHidden = isAdjusting }
+        modeSwitch.frame.origin.y = isAdjusting ? 14 : 576
         fitFinder()
         showControls()
     }
@@ -506,14 +505,12 @@ final class CameraViewController: UIViewController {
         finder.addSubview(preview)
         sheet.addSubview(finder)
 
-        sheet.add(filmBar, x: 40, y: 490, width: FilmBar.size.width, height: FilmBar.size.height)
-        sheet.add(modeSwitch, x: 22, y: 556, width: ModeSwitch.size.width, height: ModeSwitch.size.height)
-        sheet.add(panel, x: 22, y: 530, width: AdjustPanel.size.width, height: AdjustPanel.size.height)
-        for (index, key) in [timerKey, shapeKey, gridKey].enumerated() {
-            keys.add(key, x: CGFloat(index) * 78, y: 0, width: 74, height: 40)
-            key.titleLabel?.adjustsFontSizeToFitWidth = true
-        }
-        sheet.add(keys, x: 82, y: 16, width: 230, height: 40)
+        sheet.add(filmBar, x: 82, y: 534, width: FilmBar.size.width, height: FilmBar.size.height)
+        sheet.add(modeSwitch, x: 22, y: 576, width: ModeSwitch.size.width, height: ModeSwitch.size.height)
+        sheet.add(panel, x: 22, y: 532, width: AdjustPanel.size.width, height: AdjustPanel.size.height)
+        sheet.add(timerKey, x: 22, y: 636, width: 110, height: 40)
+        sheet.add(gridKey, x: 22, y: 684, width: 110, height: 40)
+        sheet.add(shapeKey, x: 282, y: 660, width: 110, height: 40)
 
         thumbnail.imageView?.contentMode = .scaleAspectFill
         thumbnail.contentHorizontalAlignment = .fill
@@ -525,12 +522,12 @@ final class CameraViewController: UIViewController {
         thumbnail.layer.borderWidth = 4
         thumbnail.accessibilityLabel = "Last photo"
         thumbnail.isEnabled = false
-        sheet.add(thumbnail, x: 30, y: 648, width: 60, height: 60)
+        sheet.add(thumbnail, x: 30, y: 650, width: 60, height: 60)
         shutterButton.setImage(UIImage(named: "shutter"), for: .normal)
         shutterButton.accessibilityLabel = "Take photo"
         shutterButton.isEnabled = false
-        sheet.add(shutterButton, x: 155, y: 624, width: 104, height: 108)
-        sheet.add(learnButton, x: 318, y: 654, width: 68, height: 48)
+        sheet.add(shutterButton, x: 155, y: 626, width: 104, height: 108)
+        sheet.add(learnButton, x: 318, y: 656, width: 68, height: 48)
 
         reticle.layer.borderColor = Theme.stripes[1].cgColor
         reticle.layer.borderWidth = 1.5

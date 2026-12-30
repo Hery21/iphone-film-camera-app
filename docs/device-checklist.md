@@ -34,7 +34,8 @@ Add a line in the same commit as the feature it covers.
 - ☐ The cartridge's arrows step through the films. A tap opens the drawer; previews appear one by one.
 - ☐ The strength slider under the drawer works. Holding a cartridge adds and removes its ★.
 - ☐ After a shot nothing covers the viewfinder. The thumbnail opens the photo, shown without a paper border.
-- ☐ AUTO, S, ISO, M are easy to hit. ☰ opens values, ruler, Timer, Shape and Grid; the shutter stays free.
+- ☐ AUTO, S, ISO, M are easy to hit. ☰ moves them to the top, shows values and ruler below the picture, and Timer,
+  Shape and Grid beside the shutter. The picture keeps its size and the shutter stays free.
 
 ## Learn
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.

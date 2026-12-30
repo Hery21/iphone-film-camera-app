@@ -4,7 +4,7 @@ import UIKit
 /// The film in use, between arrows: a cartridge lying on its side. A tap on it opens the drawer of films.
 final class FilmBar: UIView {
 
-    static let size = CGSize(width: 334, height: 56)
+    static let size = CGSize(width: 250, height: 36)
 
     var onStep: (Int) -> Void = { _ in }
     var onOpen: () -> Void = {}
@@ -15,46 +15,41 @@ final class FilmBar: UIView {
     init() {
         super.init(frame: CGRect(origin: .zero, size: FilmBar.size))
         backgroundColor = Theme.ink
-        layer.cornerRadius = 12
-        let previous = Theme.button("‹", size: 30, color: .white, target: self, action: #selector(previousTapped))
+        layer.cornerRadius = 10
+        let previous = Theme.button("‹", size: 24, color: .white, target: self, action: #selector(previousTapped))
         previous.accessibilityLabel = "Previous film"
-        add(previous, x: 0, y: 0, width: 56, height: 56)
-        let next = Theme.button("›", size: 30, color: .white, target: self, action: #selector(nextTapped))
+        add(previous, x: 0, y: 0, width: 44, height: 36)
+        let next = Theme.button("›", size: 24, color: .white, target: self, action: #selector(nextTapped))
         next.accessibilityLabel = "Next film"
-        add(next, x: 278, y: 0, width: 56, height: 56)
+        add(next, x: 206, y: 0, width: 44, height: 36)
 
         // The label, between two metal ends.
-        for x in [CGFloat(0), 210] {
+        for x in [CGFloat(0), 154] {
             let end = CAGradientLayer()
             end.colors = [UIColor(white: 0.55, alpha: 1), UIColor(white: 0.15, alpha: 1),
                           UIColor(white: 0.35, alpha: 1)].map { $0.cgColor }
-            end.frame = CGRect(x: x, y: 2, width: 12, height: 44)
-            end.cornerRadius = 4
+            end.frame = CGRect(x: x, y: 2, width: 8, height: 28)
+            end.cornerRadius = 3
             cartridge.layer.addSublayer(end)
         }
         let paper = UIView()
         paper.backgroundColor = Theme.cream
         paper.isUserInteractionEnabled = false
-        cartridge.add(paper, x: 12, y: 5, width: 198, height: 38)
+        cartridge.add(paper, x: 8, y: 4, width: 146, height: 24)
         for (index, color) in Theme.stripes.enumerated() {
             let stripe = UIView()
             stripe.backgroundColor = color
-            paper.add(stripe, x: 150 + CGFloat(index) * 12, y: 0, width: 8, height: 38)
+            paper.add(stripe, x: 118 + CGFloat(index) * 8, y: 0, width: 5, height: 24)
         }
-        let brand = UILabel()
-        brand.text = "FILMCAM"
-        brand.font = Paper.text(9, bold: true)
-        brand.textColor = Theme.ink.withAlphaComponent(0.55)
-        paper.add(brand, x: 10, y: 3, width: 130, height: 12)
-        name.font = Paper.text(17, bold: true)
+        name.font = Paper.text(13, bold: true)
         name.textColor = Theme.ink
         name.adjustsFontSizeToFitWidth = true
-        paper.add(name, x: 10, y: 14, width: 136, height: 22)
+        paper.add(name, x: 7, y: 2, width: 108, height: 20)
         cartridge.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
         cartridge.isAccessibilityElement = true
         cartridge.accessibilityTraits = .button
         cartridge.accessibilityLabel = "Film"
-        add(cartridge, x: 56, y: 4, width: 222, height: 48)
+        add(cartridge, x: 44, y: 2, width: 162, height: 32)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -72,7 +67,7 @@ final class FilmBar: UIView {
 /// AUTO apart, then S, ISO and M on one switch, and a key that opens the manual controls.
 final class ModeSwitch: UIView {
 
-    static let size = CGSize(width: 370, height: 46)
+    static let size = CGSize(width: 370, height: 42)
 
     var onSelect: (CameraControls.Mode) -> Void = { _ in }
     var onAdjust: () -> Void = {}
@@ -89,14 +84,14 @@ final class ModeSwitch: UIView {
         let track = UIView()
         track.backgroundColor = UIColor(white: 0.3, alpha: 1)
         track.layer.cornerRadius = 16
-        add(track, x: 92, y: 0, width: 222, height: 46)
+        add(track, x: 92, y: 0, width: 222, height: 42)
         let frames = [(0, 84), (92, 74), (166, 74), (240, 74)]
         for (index, button) in modes.enumerated() {
             button.accessibilityLabel = ModeSwitch.names[index]
             button.layer.cornerRadius = 16
-            add(button, x: CGFloat(frames[index].0), y: 0, width: CGFloat(frames[index].1), height: 46)
+            add(button, x: CGFloat(frames[index].0), y: 0, width: CGFloat(frames[index].1), height: 42)
         }
-        add(adjust, x: 322, y: 0, width: 48, height: 46)
+        add(adjust, x: 322, y: 0, width: 48, height: 42)
         show(.auto, isAdjusting: false)
     }
 
