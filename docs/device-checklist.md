@@ -38,6 +38,7 @@ Add a line in the same commit as the feature it covers.
   Shape and Grid beside the shutter. The picture keeps its size and the shutter stays free.
 
 ## Learn
+- ☐ Each lesson and guide page shows its own example; the ✗ and ✓ steps stay long enough to read.
 - ☐ Guide is grouped People, Selfies, Scenery, Everything else. "Set up camera" on a selfie page flips to the front,
   and on any other page back.
 - ☐ LEARN opens the manual; it is readable on the small screen and scrolls smoothly.

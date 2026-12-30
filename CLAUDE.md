@@ -17,6 +17,7 @@ Image. No store, no dependencies.
   `tools/install-theos.sh` installs that Theos.
 - `node art/render.js`: draws the camera's parts (`art/camera.html`) and the app icon (`art/icon.html`) into `Resources`.
 - `python3 art/demos.py [name ...]`: renders the animated examples of the manual (needs numpy, scipy, Pillow).
+  Those that go step by step, a mistake and then its remedy, are drawn in `art/scenes.py`.
 - `git push`: the `ipa` workflow builds the same on Linux. `mac-tests` tests the film looks and has
   `look-samples` to look at; Mac runners can take long to start. Its UI tests in the simulator run only when started
   by hand: screens are checked on the phone.
