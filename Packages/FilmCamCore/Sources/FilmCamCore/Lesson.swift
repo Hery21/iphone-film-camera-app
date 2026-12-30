@@ -39,7 +39,7 @@ public struct Shot: Codable, Equatable {
 public struct Lesson {
 
     public enum Level: Int, CaseIterable {
-        case see = 1, time, exposure, color, story
+        case see = 1, time, exposure, color, story, people
 
         public var title: String {
             switch self {
@@ -48,6 +48,7 @@ public struct Lesson {
             case .exposure: return "Exposure"
             case .color: return "Colour and mood"
             case .story: return "Tell a story"
+            case .people: return "Light, angle and place"
             }
         }
     }
@@ -76,7 +77,8 @@ public struct Lesson {
     /// The animated example, see art/demos.py.
     public var demo: String {
         return ["closer", "focus", "level", "brightness", "light", "shutter", "shutter", "shake", "panning", "iso",
-                "triangle", "meter", "snow", "balance", "film", "mono", "hours", "layers", "story", "roll"][number - 1]
+                "triangle", "meter", "snow", "balance", "film", "mono", "hours", "layers", "story", "roll",
+                "light", "angle", "place", "layers"][number - 1]
     }
 }
 

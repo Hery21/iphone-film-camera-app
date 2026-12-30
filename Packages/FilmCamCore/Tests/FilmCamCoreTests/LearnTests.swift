@@ -38,13 +38,18 @@ final class LearnTests: XCTestCase {
         17: [shot(minute: 0), shot(minute: 25)],
         18: [shot()],
         19: [shot(), shot(), shot()],
-        20: (0..<12).map { _ in shot(look: "Gold 200") }
+        20: (0..<12).map { _ in shot(look: "Gold 200") },
+        21: [shot(), shot(), shot(bias: 1)],
+        22: [shot(), shot(), shot()],
+        23: [shot(), shot(tilt: 0.5), shot()],
+        24: [shot(tilt: 0.5), shot(tilt: -0.5), shot()]
     ]
 
     // MARK: Contents
 
-    func testTwentyLessonsInFiveLevels() {
-        XCTAssertEqual(Lesson.all.map { $0.number }, Array(1...20))
+    func testLessonsInSixLevels() {
+        XCTAssertEqual(Lesson.all.map { $0.number }, Array(1...24))
+        XCTAssertEqual(Lesson.Level.people.title, "Light, angle and place")
         XCTAssertEqual(Set(Lesson.all.map { $0.level }), Set(Lesson.Level.allCases))
         XCTAssertEqual(Lesson.all.map { $0.level.rawValue }, Lesson.all.map { $0.level.rawValue }.sorted())
     }

@@ -8,7 +8,7 @@ public extension Lesson {
     /// Difference in stops.
     private static func stops(_ a: Double, _ b: Double) -> Double { return abs(log2(a / b)) }
 
-    static let all: [Lesson] = see + time + exposure + color + story
+    static let all: [Lesson] = see + time + exposure + color + story + people
 
     private static let see = [
         Lesson(number: 1, level: .see, title: "Fill the frame",
@@ -229,6 +229,56 @@ public extension Lesson {
                question: "Which three would you keep, and why these?",
                answer: "Choosing is half of photography. What your three have in common is the beginning of your "
                    + "own style.")
+    ]
+
+    private static let people = [
+        Lesson(number: 21, level: .people, title: "Light on a face",
+               idea: "Use a window or open shade, never midday sun. Stand with your back beside the window and turn "
+                   + "the person a quarter towards it: one cheek bright, the other soft, a spot of light in the eyes. "
+                   + "Behind them, the light draws a rim round the hair, but the face goes dark: tap it and raise "
+                   + "LIGHT. Settings: AUTO, LIGHT +0.3, Pro Neg, flash off.",
+               setup: CameraSetup(bias: 0.3, lookName: "Pro Neg", flash: .off),
+               steps: [Step("They face the window, you stand beside it"),
+                       Step("Turn them a quarter: light from the side"),
+                       Step("Window behind them: tap the face, LIGHT to +1") { shot, _ in shot.bias >= 0.6 }],
+               question: "Which face has shape and still kind skin?",
+               answer: "Usually the quarter turn. Straight on is safe but flat; from behind is pretty, but needs "
+                   + "the extra light or the face turns grey."),
+        Lesson(number: 22, level: .people, title: "Choose your angle",
+               idea: "Where you hold the phone changes the person. A little above the eyes: bigger eyes, slimmer "
+                   + "chin, kind to faces and selfies. At eye level: honest and natural, right for children and "
+                   + "pets, so bend down. From the waist, looking up: tall and strong, but it shows the chin. "
+                   + "Stay two steps away, or the nose grows. Settings: AUTO, Pro Neg.",
+               setup: CameraSetup(lookName: "Pro Neg"),
+               steps: [Step("At their eye level, two steps away"),
+                       Step("A little above their eyes, looking down slightly"),
+                       Step("From waist height, looking up, whole body")],
+               question: "Which angle looks most like them?",
+               answer: "For a face, eye level or just above. Keep the low angle for whole bodies, and keep the "
+                   + "phone upright or buildings and legs will lean."),
+        Lesson(number: 23, level: .people, title: "Where to put them",
+               idea: "Turn Grid on. In the middle: calm and formal. On a side line: livelier, with space on the "
+                   + "side they look or walk towards. Eyes on the upper line. With a view behind, keep them near "
+                   + "you, not far away and tiny. Never cut at knees, ankles or neck. Settings: AUTO, Warm 400, Grid.",
+               setup: CameraSetup(lookName: "Warm 400", showsGrid: true),
+               steps: [Step("Person in the middle, eyes on the upper line"),
+                       Step("On a side line, looking into the space, phone level") { shot, _ in
+                           abs(shot.tilt ?? 90) <= 2
+                       },
+                       Step("Near you in a corner, the view filling the rest")],
+               question: "In which one do you see both the person and the place?",
+               answer: "The last two. A person near the camera on one side leaves the view room, and both are clear."),
+        Lesson(number: 24, level: .people, title: "Scenery: horizon and depth",
+               idea: "Decide what the picture is about. A great sky: horizon on the lower line. Interesting ground "
+                   + "or water: on the upper line. Add something near in a bottom corner for depth. Go early or late, "
+                   + "with the sun to one side. Settings: AUTO, LIGHT -0.3, Vivid 100F, Grid, level line lit.",
+               setup: CameraSetup(bias: -0.3, lookName: "Vivid 100F", showsGrid: true),
+               steps: [Step("Sky: horizon on the lower line, level lit") { shot, _ in abs(shot.tilt ?? 90) <= 1.5 },
+                       Step("Ground: horizon on the upper line, level lit") { shot, _ in abs(shot.tilt ?? 90) <= 1.5 },
+                       Step("Add something near in a bottom corner")],
+               question: "Which of the three would you hang on a wall?",
+               answer: "Often the one with something near: the eye has a way in. The horizon on a line, not in the "
+                   + "middle, says what matters.")
     ]
 
     private static func isNewFilm(_ shot: Shot, _ before: [Shot]) -> Bool {

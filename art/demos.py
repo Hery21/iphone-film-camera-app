@@ -418,6 +418,59 @@ def hours():
         yield finish(keys[i][1] * (1 - m) + keys[i + 1][1] * m, keys[i + (m > .5)][0], 'the same place, simulated')
 
 
+def figure(d, s, x, ground, h, color):
+    r = h * .11
+    d.ellipse([(x - r) * s, (ground - h) * s, (x + r) * s, (ground - h + 2 * r) * s], fill=color)
+    d.rounded_rectangle([(x - h * .16) * s, (ground - h + 2.1 * r) * s, (x + h * .16) * s, (ground - h * .42) * s],
+                        int(h * .12 * s), fill=color)
+    for leg in (-.09, .09):
+        d.line([(x + h * leg * .6) * s, (ground - h * .45) * s, (x + h * leg) * s, ground * s], fill=color,
+               width=int(h * .085 * s))
+
+
+def angle():
+    """Seen from the side: the phone above the eyes, level with them, and at the waist."""
+    spots = [(78, 'A little above', 'kind to faces and selfies'), (112, 'At eye level', 'natural; bend for children'),
+             (222, 'From low', 'tall and strong, shows the chin')]
+    for i in range(N):
+        y, name, note = spots[i // 4]
+
+        def paint(d, s):
+            d.rectangle((0, 0, 2000, 2000), fill='#e9e1cf')
+            d.rectangle((0, 292 * s, 2000, 2000), fill='#b9a88a')
+            figure(d, s, 350, 292, 210, '#3f5a70')
+            eye = (342, 100)
+            phone = (110, y)
+            for k in range(14):
+                a, b = k / 14, (k + .5) / 14
+                d.line([(phone[0] + (eye[0] - phone[0]) * a) * s, (phone[1] + (eye[1] - phone[1]) * a) * s,
+                        (phone[0] + (eye[0] - phone[0]) * b) * s, (phone[1] + (eye[1] - phone[1]) * b) * s],
+                       fill='#d9402f', width=3 * s)
+            d.rounded_rectangle([96 * s, (y - 28) * s, 116 * s, (y + 28) * s], 5 * s, fill='#1c1a17')
+        yield finish(draw(paint), name, note)
+
+
+def place():
+    """A frame with the grid: the person in the middle, on a side line, near with the view behind."""
+    spots = [(240, 190, 'In the middle', 'calm, formal'), (320, 190, 'On a side line', 'space where they look'),
+             (320, 300, 'Near, with the view', 'both are clear')]
+    for i in range(N):
+        x, h, name, note = spots[i // 4]
+
+        def paint(d, s):
+            d.rectangle((0, 0, 2000, 2000), fill='#a9cfdd')
+            d.ellipse([330 * s, 60 * s, 380 * s, 110 * s], fill='#ffe3a3')
+            d.polygon([(u * s, v * s) for u, v in ((0, 230), (150, 130), (260, 215), (360, 150), (480, 225), (480, 320), (0, 320))],
+                      fill='#5f7d6b')
+            d.rectangle((0, 236 * s, 2000, 2000), fill='#8aa06a')
+            # Eyes on the upper line.
+            figure(d, s, x, 107 + .89 * h, h, '#b4432f')
+            for k in (1, 2):
+                d.line((k * 160 * s, 0, k * 160 * s, 320 * s), fill='#ffffff', width=s)
+                d.line((0, k * 107 * s, 480 * s, k * 107 * s), fill='#ffffff', width=s)
+        yield finish(draw(paint), name, note)
+
+
 def layers():
     a = arr(photo('temple'))
     def paint(d, s):
@@ -521,7 +574,7 @@ DEMOS = {
     'closer': closer, 'focus': focus, 'level': level, 'brightness': brightness, 'light': light, 'shutter': shutter,
     'shake': shake, 'panning': panning, 'iso': iso, 'triangle': triangle, 'meter': meter, 'snow': snowman,
     'balance': white_balance, 'film': film_names, 'mono': mono, 'hours': hours, 'layers': layers, 'story': story,
-    'roll': roll, 'zoom': zoomed, 'flash': flash, 'shape': shape, 'strength': strength,
+    'roll': roll, 'angle': angle, 'place': place, 'zoom': zoomed, 'flash': flash, 'shape': shape, 'strength': strength,
     'grain': amount('Grain', grain, lambda: arr(photo('cat'))),
     'glow': amount('Glow', lambda a, k: halation(a, k, .75), night),
     'leak': amount('Light leak', leak, lambda: arr(photo('temple'))),
