@@ -222,28 +222,6 @@ def moving(travel, track=0.0, center=240.0):
     return (total / steps) ** (1 / 2.2)
 
 
-def head(azimuth):
-    """A plaster head, lit from the camera (0), the side (90) or behind (180)."""
-    y, x = np.mgrid[:H, :W].astype(float)
-    x, y = (x - W / 2) / 105, (y - H / 2 + 6) / 105
-    bump = lambda cx, cy, sx, sy, h: h * np.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
-    base = 1 - (x / .92) ** 2 - (y / 1.22) ** 2
-    inside = base > 0
-    z = np.sqrt(np.clip(base, 0, None)) + bump(0, .1, .13, .3, .34) + bump(0, .26, .2, .11, .12) \
-        - bump(-.33, -.12, .2, .12, .16) - bump(.33, -.12, .2, .12, .16) + bump(0, .58, .3, .07, .08) + bump(0, -.33, .6, .1, .06)
-    gy, gx = np.gradient(z, 1 / 105)
-    n = np.stack([-gx, -gy, np.ones_like(z)], 2)
-    n /= np.linalg.norm(n, axis=2, keepdims=True)
-    a = np.radians(azimuth)
-    light = np.clip(n @ np.array([np.sin(a) * .94, -.34, np.cos(a) * .94]), 0, 1)
-    rim = np.clip(1 - base * 4.5, 0, 1) ** 2 * max(0, -np.cos(a)) * np.clip(.65 - y * .5 + x * np.sin(a), 0, 1.4)
-    shade = .035 + .92 * light + 1.1 * rim
-    behind = np.exp(-(x ** 2 + (y + .3) ** 2) / 2.4)
-    back = .05 + .1 * behind * (1 + 1.6 * max(0, -np.cos(a)))
-    v = gaussian_filter(np.where(inside, shade, back), .7)
-    return np.clip(v[..., None] * [1, .95, .88], 0, 1) ** (1 / 2.2)
-
-
 def snow():
     def paint(d, s):
         P = lambda pts, c: d.polygon([(x * s, y * s) for x, y in pts], fill=c)
@@ -320,12 +298,6 @@ def brightness():
     a = arr(photo('temple'))
     for ev in np.linspace(-2, 2, N):
         yield finish(expose(a, ev), f'{ev:+.1f} EV', 'darker' if ev < -.4 else 'brighter' if ev > .4 else 'as metered', ev)
-
-
-def light():
-    for t in T:
-        az = 175 * t
-        yield finish(head(az), 'Light in front' if az < 40 else 'Light from the side' if az < 125 else 'Light from behind')
 
 
 SPEED = 420.0  # points per second
@@ -450,27 +422,6 @@ def zoomed():
         yield finish(crop(im, z, .5, .5), f'{z:.1f}x', 'only cuts: detail gets lost' if z > 2.5 else '')
 
 
-def flash():
-    def room(power):
-        def paint(d, s):
-            d.rectangle((0, 0, W * s, H * s), fill='#8b7f74')
-            d.polygon([(0, H * s), (W * s, H * s), (W * s * .75, 190 * s), (W * s * .25, 190 * s)], fill='#a08c78')
-        base = draw(paint)
-        out = base ** 2.2 * (.012 + power * .035)
-        for x, y, r, dist, c in ((345, 128, 20, 4, '#c96f5a'), (265, 140, 34, 2.2, '#5f8fae'), (140, 150, 62, 1.2, '#e8a53c')):
-            def figure(d, s):
-                d.ellipse(((x - r * .5) * s, (y - r) * s, (x + r * .5) * s, (y) * s), fill='#e8c3a4')
-                d.pieslice(((x - r) * s, (y + r * .1) * s, (x + r) * s, (y + r * 3.4) * s), 180, 360, fill=c)
-            on = draw(figure)
-            m = (on.max(2, keepdims=True) > .05).astype(float)
-            m = gaussian_filter(m, (.6, .6, 0))
-            out = out * (1 - m) + on ** 2.2 * (.012 + power * 1.5 / dist ** 2) * m
-        return np.clip(out, 0, 1) ** (1 / 2.2)
-    for t in T:
-        p = np.clip((t - .25) * 2.2, 0, 1)
-        yield finish(room(p), 'No flash' if p == 0 else 'Flash', '' if p < .9 else 'near is bright, far stays dark')
-
-
 def shape():
     im = photo('temple')
     a = np.asarray(im.resize((W, H), Image.LANCZOS), float) / 255
@@ -504,10 +455,10 @@ def fade(a, k):
 
 
 DEMOS = {
-    'focus': focus, 'level': level, 'brightness': brightness, 'light': light, 'shutter': shutter,
+    'focus': focus, 'level': level, 'brightness': brightness, 'shutter': shutter,
     'shake': shake, 'panning': panning, 'iso': iso, 'triangle': triangle, 'meter': meter, 'snow': snowman,
     'balance': white_balance, 'film': film_names, 'mono': mono, 'hours': hours, 'layers': layers, 'story': story,
-    'zoom': zoomed, 'flash': flash, 'shape': shape, 'strength': strength,
+    'zoom': zoomed, 'shape': shape, 'strength': strength,
     'grain': amount('Grain', grain, lambda: arr(photo('cat'))),
     'glow': amount('Glow', lambda a, k: halation(a, k, .75), night),
     'leak': amount('Light leak', leak, lambda: arr(photo('temple'))),

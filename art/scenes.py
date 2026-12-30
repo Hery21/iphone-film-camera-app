@@ -3,9 +3,9 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, rotate
 
-from demos import H, N, SPEED, SPEEDS, T, W, arr, draw, expose, finish, head, iso_noise, moving, night, photo, snow
+from demos import H, N, SPEED, SPEEDS, T, W, arr, draw, expose, finish, iso_noise, moving, night, photo, snow
 
-SKIN, HAIR, INK, RED, BLUE = '#e9b892', '#3b2a21', '#1f1c1a', '#c8432f', '#3f6186'
+SKIN, HAIR, INK, RED, BLUE = '#f0c09c', '#4a352a', '#2c2624', '#d9604a', '#4f7fa8'
 ON, OFF = True, False
 
 
@@ -42,12 +42,14 @@ def paint(f):
     return draw(lambda d, s: f(Pen(d, s)))
 
 
-def over(back, f, gain=1.0):
-    """Draws `f` on a picture; `gain` darkens or brightens only what was drawn. A number or a map."""
+def over(back, f, gain=1.0, dusk=0.0):
+    """Draws `f` on a picture; `gain` darkens or brightens only what was drawn. `dusk` takes its light away: it turns
+    blue-grey, so that it reads as shadow and never as somebody's skin. Numbers or maps."""
     black = paint(lambda p: (p.box(0, 0, W, H, '#000000'), f(p)))
     white = paint(lambda p: (p.box(0, 0, W, H, '#ffffff'), f(p)))
     alpha = 1 - np.clip((white - black).mean(2, keepdims=True), 0, 1)
-    return np.clip(back * (1 - alpha) + black * gain, 0, 1)
+    grey = (.22 * alpha + .38 * black.mean(2, keepdims=True)) * np.array([.72, .86, 1.12])
+    return np.clip(back * (1 - alpha) + black * gain * (1 - dusk) + grey * dusk, 0, 1)
 
 
 def blur(a, k):
@@ -67,61 +69,92 @@ def ramp(axis, a, b):
     return np.clip((b - v) / (b - a), 0, 1)[..., None]
 
 
-# People
+# People: soft and simple. Dot eyes, rosy cheeks, no detail that could stare back.
 
-def person(p, x, eye, h, top=RED, look=0, arms='down', heads=1.0, legs=1.0, skin=SKIN, hair=HAIR, pants='#2d3a50'):
+BLUSH, MOUTH, NOSE = '#f0a08a', '#b5533f', '#dda07c'
+SHADE = np.array([.62, .60, .68])  # what shadow leaves of a colour
+
+
+def shade(light):
+    """A gain for `over`: 1 is full light, 0 is shadow. A number or a map."""
+    return SHADE + (1 - SHADE) * light
+
+
+def face(p, x, y, r, look=0.0, eyes='dot', nose=0.0, skin_dark=False):
+    """Eyes, cheeks and mouth round a point between the eyes."""
+    for side in (-1, 1):
+        e = x + side * r * .34
+        p.oval(e + side * r * .14, y + r * .25, r * .15, r * .09, BLUSH)
+        if eyes == 'dot':
+            p.oval(e, y, r * .068, r * .085, INK)
+        elif eyes == 'happy':
+            p.arc(e, y + r * .05, r * .11, r * .11, 190, 350, INK, r * .055)
+        else:
+            p.line([(e - r * .11, y), (e + r * .11, y)], INK, r * .055)
+    if nose:
+        p.oval(x + look * r * .1, y + r * .2, r * .17 * nose, r * .13 * nose, '#c4875f' if skin_dark else NOSE)
+    if eyes == 'squint':
+        p.line([(x - r * .1, y + r * .42), (x + r * .1, y + r * .42)], MOUTH, r * .05)
+    else:
+        p.arc(x, y + r * (.26 + .12 * bool(nose)), r * .16, r * .14, 20, 160, MOUTH, r * .055)
+
+
+def person(p, x, eye, h, top=RED, look=0, arms='down', heads=1.0, legs=1.0, skin=SKIN, hair=HAIR, pants='#41506b', eyes='dot'):
     """A whole body of height h with its eyes at `eye`. look: -1 left, 1 right."""
-    r = h * .085 * heads
-    neck, hip = eye + r * 1.1, eye + r * 1.1 + h * .33
-    foot = hip + h * .47 * legs
-    w = h * .1 * (heads ** .5)
+    r = h * .105 * heads
+    neck, hip = eye + r * .95, eye + r * .95 + h * .29
+    foot = hip + h * .43 * legs
+    w = h * .092 * (heads ** .5)
     for side in (-1, 1):
-        p.line([(x + side * w * .5, hip - 4), (x + side * w * .62 * legs, foot)], pants, w * .85 / heads ** .5)
-        hand = (x + side * w * 1.45, hip) if arms == 'down' else (x + side * w * 3.1, neck - h * .06)
-        p.line([(x + side * w * .95, neck + w * .55), hand], top, w * .6)
-        p.oval(*hand, w * .32, w * .32, skin)
-    p.box(x - w * 1.15, neck + 1, x + w * 1.15, hip + 2, top, w * .55)
-    p.box(x - r * .35, eye, x + r * .35, neck + 4, skin)
-    p.oval(x - look * r * .12, eye - r * .15, r * 1.06, r * 1.1, hair)
-    p.oval(x + look * r * .18, eye + r * .12, r * .82, r * .95, skin)
-    if r > 6:
-        for side in (-1, 1):
-            p.oval(x + (look * .42 + side * .32) * r, eye, r * .1, r * .13, INK)
-        p.arc(x + look * r * .38, eye + r * .42, r * .3, r * .22, 20, 160, '#8c3b2e', r * .09)
-    if look:
-        p.poly([(x + look * r * .92, eye + r * .1), (x + look * r * 1.18, eye + r * .3), (x + look * r * .9, eye + r * .36)], skin)
+        p.line([(x + side * w * .5, hip - 4), (x + side * w * .55, foot)], pants, w * .9 / heads ** .5)
+        p.oval(x + side * w * .62, foot + w * .2, w * .55, w * .3, '#5a4a40')
+        hand = (x + side * w * 1.35, hip - h * .02) if arms == 'down' else (x + side * w * 3.0, neck - h * .05)
+        p.oval(*hand, w * .3, w * .3, skin)
+        p.line([(x + side * w * .8, neck + w * .55), (x + side * w * .8 + (hand[0] - x - side * w * .8) * .86,
+                                                    neck + w * .55 + (hand[1] - neck - w * .55) * .86)], top, w * .62)
+    p.box(x - w * 1.08, neck, x + w * 1.08, hip + 3, top, w * .75)
+    p.box(x - r * .26, eye + r * .5, x + r * .26, neck + r * .2, skin)
+    p.oval(x - look * r * .1, eye - r * .18, r * 1.0, r * .95, hair)
+    p.oval(x + look * r * .1, eye + r * .1, r * .84, r * .82, skin)
+    fringe(p, x + look * r * .1, eye - r * .02, r * 1.03, hair, -.3 * look or .25)
+    if r > 5:
+        face(p, x + look * r * .36, eye + r * .12, r, look, eyes)
 
 
-def bust(p, x, y, r, top=RED, turn=0.0, pitch=0.0, nose=1.0, hard=False, skin=SKIN, hair=HAIR, arm=None, long=True):
+def fringe(p, x, y, r, hair, part, lift=0.0):
+    """Hair over the forehead, swept from a parting."""
+    a = np.linspace(np.pi, 2 * np.pi, 24)
+    top_ = [(x + r * .84 * np.cos(t), y + r * .12 + r * .88 * np.sin(t)) for t in a]
+    u = np.linspace(1, -1, 24)
+    low = [(x + r * .84 * v, y + min(r * .12, r * (-.46 + .42 * abs(v - part) ** 1.5 + lift))) for v in u]
+    p.poly(top_ + low, hair)
+
+
+def bust(p, x, y, r, top=RED, turn=0.0, pitch=0.0, nose=0.0, eyes='dot', skin=SKIN, hair=HAIR, arm=None, style='bob'):
     """Head and shoulders. turn: -1 to 1 sideways; pitch: above 0 seen from above, below 0 from below."""
-    p.oval(x, y + r * 2.55, r * 1.75, r * 1.25, top)
-    p.box(x - r * 1.75, y + r * 2.5, x + r * 1.75, y + r * 9, top)
+    body = 1 - .18 * pitch
+    if style in ('bob', 'long'):
+        p.box(x - r * 1.0, y - r * .5, x + r * 1.0, y + r * (1.02 if style == 'bob' else 1.75), hair, r * .5)
+    if style == 'curly':
+        for t in np.linspace(np.pi * .92, np.pi * 2.08, 9):
+            p.oval(x + r * .84 * np.cos(t), y + r * .12 + r * .8 * np.sin(t), r * .34, r * .34, hair)
+    if style == 'bun':
+        p.oval(x, y - r * 1.05, r * .36, r * .34, hair)
     if arm:
-        p.line([(x + np.sign(arm[0] - x) * r * 1.3, y + r * 2.1), arm], top, r * .62)
-    if long:
-        p.box(x - r * 1.02, y - r * .1, x + r * 1.02, y + r * 1.5, hair, r * .4)
-    p.box(x - r * .34, y + r * .5, x + r * .34, y + r * 1.55, '#d39f7a' if skin == SKIN else skin)
-    p.oval(x, y - r * .2, r * 1.04, r * (1.12 + .1 * pitch), hair)
-    chin = 1 - .25 * pitch
-    p.oval(x + turn * r * .08, y + r * .1, r * .82, r * 1.0, skin)
-    p.oval(x + turn * r * .08, y + r * .5, r * .66 * chin, r * .66, skin)
-    u, v = x + turn * r * .3, y + pitch * r * .22
-    big = 1 + .3 * pitch
-    for side in (-1, 1):
-        e = u + side * r * .33
-        if hard:
-            p.oval(e, v + r * .02, r * .25, r * .22, '#a9744f')
-        p.oval(e, v, r * .15 * big, r * .1 * big, '#ffffff')
-        p.oval(e + turn * r * .03, v, r * .08 * big, r * .095 * big, INK)
-        p.oval(e + r * .03, v - r * .03, r * .025, r * .025, '#ffffff')
-        p.arc(e, v - r * .08, r * .2, r * .14, 200, 340, hair, r * .06)
-    if hard:
-        p.poly([(u - r * .16, v + r * .4), (u + r * .16, v + r * .4), (u, v + r * .6)], '#b07a55')
-        p.box(x - r * .34, y + r * 1.05, x + r * .34, y + r * 1.5, '#9a6644')
-    n = r * .1 * nose
-    p.oval(u + turn * r * .05, v + r * .34, n * 1.35, n, '#d99c76')
-    p.line([(u + turn * r * .06, v + r * .08), (u + turn * r * .1, v + r * .3)], '#d99c76', r * .06 * nose)
-    p.arc(u, v + r * .5, r * .28, r * .2, 15, 165, '#a8402f', r * .08)
+        p.line([(x + np.sign(arm[0] - x) * r * 1.0 * body, y + r * 1.75), arm], top, r * .56)
+    p.oval(x, y + r * 2.25, r * 1.4 * body, r * 1.12, top)
+    p.box(x - r * 1.4 * body, y + r * 2.2, x + r * 1.4 * body, y + r * 9, top)
+    p.box(x - r * .27, y + r * .7, x + r * .27, y + r * 1.25, skin)
+    p.oval(x, y + r * 1.24, r * .27, r * .15, skin)
+    p.oval(x, y - r * (.14 + .06 * pitch), r * .98, r * (.92 + .06 * pitch), hair)
+    if style in ('short', 'bun', 'curly'):
+        for side in (-1, 1):
+            p.oval(x + side * r * .82, y + r * .22, r * .13, r * .17, skin)
+    p.oval(x, y + r * .13, r * .84, r * .84, skin)
+    if pitch < 0:
+        p.oval(x, y + r * .42, r * .8, r * .66, skin)
+    fringe(p, x, y, r, hair, .25 if turn <= 0 else -.25, .16 * pitch)
+    face(p, x + turn * r * .3, y + r * (.2 + .16 * pitch), r * (1 + .12 * pitch), turn, eyes, nose, skin != SKIN)
 
 
 def phone(p, x, y, h=52):
@@ -223,66 +256,72 @@ def freeze():
 
 
 def white_black():
-    def dog(p):
-        p.box(0, 0, W, H, '#2a2a2e')
-        p.box(0, 235, W, H, '#212124')
-        p.oval(240, 330, 130, 120, '#141416')
+    def cat(p):
+        p.box(0, 0, W, H, '#33323a')
+        p.box(0, 240, W, H, '#28272e')
+        p.oval(240, 318, 112, 108, '#17171b')
+        p.line([(335, 300), (385, 285), (392, 235)], '#17171b', 22)
         for side in (-1, 1):
-            p.poly([(240 + side * 40, 95), (240 + side * 92, 120), (240 + side * 88, 205), (240 + side * 58, 190)], '#0c0c0e')
-        p.oval(240, 150, 66, 72, '#18181b')
-        p.oval(240, 188, 38, 32, '#202024')
-        p.oval(240, 172, 14, 10, '#050506')
+            p.poly([(240 + side * 22, 100), (240 + side * 66, 62), (240 + side * 74, 135)], '#17171b')
+            p.poly([(240 + side * 36, 98), (240 + side * 60, 76), (240 + side * 64, 118)], '#6a4a52')
+        p.oval(240, 150, 80, 68, '#1b1b20')
         for side in (-1, 1):
-            p.oval(240 + side * 27, 138, 9, 9, '#5a3d22')
-            p.oval(240 + side * 27, 138, 5, 5, '#000000')
-            p.oval(240 + side * 27 + 2, 135, 2, 2, '#ffffff')
-    white, black = snow(), paint(dog)
+            p.arc(240 + side * 34, 152, 13, 12, 190, 350, '#d9c27a', 4)
+            for k in (-1, 0, 1):
+                p.line([(240 + side * 44, 172 + k * 5), (240 + side * 84, 170 + k * 11)], '#55555e', 1.5)
+        p.poly([(234, 166), (246, 166), (240, 173)], '#c98a92')
+        for side in (-1, 1):
+            p.arc(240 + side * 7, 173, 7, 7, 10, 170, '#8a8a94', 2)
+    white, black = snow(), paint(cat)
     return steps((expose(white, -1.3), 'White on AUTO', 'turns grey', OFF), (white, 'LIGHT +1.3', 'white is white', ON),
-                 (expose(black, 2.2), 'Black on AUTO', 'turns grey', OFF), (black, 'LIGHT -1.3', 'black is black', ON))
+                 (expose(black, 1.9), 'Black on AUTO', 'turns grey', OFF), (black, 'LIGHT -1.3', 'black is black', ON))
 
 
-def from_above(angle_, bright=1.0):
-    """A room seen from above: the window shines from `angle_`, measured from the camera."""
+def from_above(angle_, bright=False):
+    """A room seen from above, with the window at `angle_` from the camera; beside it the photo."""
     a = np.radians(angle_)
-    x, y, r = 100, 95, 105 if angle_ < 30 else 75 if angle_ < 90 else 60
+    x, y, r = 100, 95, 105 if angle_ < 30 else 72 if angle_ < 90 else 60
     wx, wy = x + np.sin(a) * r, y + np.cos(a) * r
 
-    def f(p):
-        p.box(0, 0, 184, H, '#e9e1cf')
-        side = np.array([np.cos(a), -np.sin(a)]) * 34
-        for k in (-1, 0, 1):
-            sx, sy = wx + side[0] * k * .7, wy + side[1] * k * .7
-            p.line([(sx, sy), (x + (sx - x) * .42, y + (sy - y) * .42)], '#f2b632', 3)
-        p.line([(wx - side[0], wy - side[1]), (wx + side[0], wy + side[1])], '#5a9fc4', 8)
-        p.oval(x, y, 25, 12, RED)
-        p.oval(x, y, 13, 14, HAIR)
-        p.poly([(x - 5, y + 12), (x + 5, y + 12), (x, y + 20)], SKIN)
-        cy = 165
-        p.box(x - 14, cy - 4, x + 14, cy + 4, INK, 2)
-        p.line([(x, cy - 8), (x, y + 26)], '#a59b88', 1.5)
-        p.line([(184, 0), (184, H)], '#ffffff', 3)
-    # A real room gives some light back into the shadows.
-    soft = head(angle_) if angle_ > 90 else head(angle_) * .62 + head(10) * .36
-    face = np.clip(soft * [1, .9, .8], 0, 1)
-    if bright != 1:
-        warm = np.array([.93, .72, .57])
-        y0, x0 = np.mgrid[:H, :W]
-        inside = np.clip(1 - ((x0 - W / 2) / 97) ** 2 - ((y0 - H / 2 + 6) / 128) ** 2, 0, 1)
-        lifted = head(20) * warm * .92
-        m = np.clip(inside * 14, 0, 1)[..., None]
-        face = np.clip(face * 1.9 + .25, 0, 1) * (1 - m) + lifted * m
-    out = np.zeros((H, W, 3))
-    out[:, 184:] = face[:, 92:92 + W - 184]
-    left = paint(f)
-    out[:, :185] = left[:, :185]
-    return out
+    def plan(p):
+        p.box(0, 0, 184, H, '#f1e8d6')
+        side = np.array([np.cos(a), -np.sin(a)]) * 32
+        cone = [(wx - side[0], wy - side[1]), (wx + side[0], wy + side[1]), (x + side[0] * .5, y + side[1] * .5), (x - side[0] * .5, y - side[1] * .5)]
+        p.poly(cone, '#ffe2a0')
+        p.line([cone[0], cone[1]], '#6fb1cf', 9)
+        p.oval(x, y, 27, 13, RED)
+        p.oval(x, y - 1, 15, 15, HAIR)
+        p.oval(x, y + 11, 4, 4, SKIN)
+        p.box(x - 15, 160, x + 15, 169, INK, 3)
+        p.box(182, 0, 186, H, '#ffffff')
+
+    def room(p):
+        p.box(0, 0, W, H, '#d9c4a3')
+        if angle_ > 90:
+            p.box(222, 0, 444, 214, '#ffffff', 6)
+            p.box(232, 0, 434, 204, '#d6ecf5')
+            p.box(328, 0, 338, 204, '#ffffff')
+    back = paint(room)
+    if angle_ > 90:
+        back = np.clip(back * .5 + .52, 0, 1) if bright else back
+        back = blur(back, 3)
+    who = lambda gain=1.0, dusk=0.0: over(back, lambda p: bust(p, 333, 125, 72), gain, dusk)
+    if angle_ < 30:
+        photo_ = who(1.0)
+    elif angle_ < 90:
+        photo_ = np.clip(who(shade(.25 + .8 * (1 - ramp('x', 270, 390)))) * 1.02, 0, 1)
+    else:
+        photo_ = who(1.05) if bright else who(dusk=.95)
+    left = paint(plan)
+    photo_[:, :186] = left[:, :186]
+    return photo_
 
 
 def window():
     return steps((from_above(5), 'Window behind you', 'soft, but flat', None),
                  (from_above(52), 'Turned a quarter', 'shape, and kind skin', ON),
                  (from_above(172), 'Window behind them', 'the face goes dark', OFF),
-                 (from_above(172, 2), 'Tap the face, LIGHT +1', 'bright face, glowing edge', ON))
+                 (from_above(172, True), 'Tap the face, LIGHT +1', 'bright face, glowing edge', ON))
 
 
 def angle():
@@ -347,46 +386,117 @@ def roll():
         yield finish(np.asarray(sheet, float) / 255, f'{i + 1} / 12', 'one film, one theme: this tower')
 
 
+def light():
+    """A pear, lit from the camera, the side and behind, with the lamp's place beside it."""
+    y, x = np.mgrid[:H, :W].astype(float)
+    x, y = (x - 300) / 100, (y - 165) / 100
+    wide = np.sqrt(np.clip(1 - ((y - .32) / .92) ** 2, 0, 1)) * .95
+    neck = np.sqrt(np.clip(1 - ((y + .5) / .72) ** 2, 0, 1)) * .56
+    k = 14
+    half = np.log(np.exp(k * wide) + np.exp(k * neck)) / k - .05
+    half = np.where((y > -1.2) & (y < 1.23), half, 0)
+    depth = half ** 2 - x ** 2
+    inside = np.clip(depth * 60, 0, 1)
+    z = gaussian_filter(np.sqrt(np.clip(depth, 0, None)), 2)
+    gy, gx = np.gradient(z, .01)
+    n = np.stack([-gx, -gy, np.ones_like(z)], 2)
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    pear = np.array([.86, .78, .30])
+    scene = paint(lambda p: (p.box(0, 0, W, H, '#8fa9b3'), p.box(0, 248, W, H, '#b98d66')))
+    for t in T:
+        deg = 172 * t
+        a = np.radians(deg)
+        lit = np.clip(n @ np.array([np.sin(a) * .95, -.3, np.cos(a) * .95]), 0, 1)
+        rim = np.clip(1 - depth * 5, 0, 1) ** 2 * max(0, -np.cos(a)) * .9
+        c = pear * (.2 + .85 * lit + rim)[..., None] * np.where(lit < .15, 1, 1)[..., None]
+        out = scene * (1 + .28 * max(0, -np.cos(a)))
+        # Its shadow falls away from the lamp.
+        sx, sy = 3.0 - .75 * np.sin(a), 2.72 + .16 * -np.cos(a)
+        fall = np.exp(-(((x + 3 - sx) / 1.0) ** 2 + ((y + 1.65 - sy) / .13) ** 2) ** 2)[..., None]
+        out = out * (1 - .42 * fall)
+        out = out * (1 - inside[..., None]) + np.clip(c, 0, 1) ** (1 / 1.5) * inside[..., None]
+
+        def rest(p):
+            p.line([(300, 52), (306, 30)], '#6b4a34', 6)
+            p.box(14, 70, 124, 222, '#f1e8d6', 8)
+            p.oval(69, 135, 13, 13, '#c9b53f')
+            p.box(55, 200, 83, 209, INK, 3)
+            lx, ly = 69 + 44 * np.sin(a), 137 + 46 * np.cos(a)
+            p.poly([(lx, ly), (69 + 13 * np.cos(a), 135 - 13 * np.sin(a)), (69 - 13 * np.cos(a), 135 + 13 * np.sin(a))], '#ffe2a0')
+            p.oval(lx, ly, 9, 9, '#f5b52e')
+        yield finish(over(np.clip(out, 0, 1), rest), 'Light in front' if deg < 40 else 'Light from the side' if deg < 125 else 'Light from behind',
+                     'flat' if deg < 40 else 'shows the shape' if deg < 125 else 'draws an edge')
+
+
+def flash():
+    """A party in a dark room."""
+    def room(p):
+        p.box(0, 0, W, H, '#7c6a8e')
+        for i, bx in enumerate(range(0, 500, 40)):
+            p.poly([(bx, 14 + 10 * (i % 2)), (bx + 30, 14 + 10 * (i % 2)), (bx + 15, 44 + 10 * (i % 2))], ('#e8a63c', '#d9604a', '#5fa8b0')[i % 3])
+        for bx, by, c in ((60, 105, '#d9604a'), (425, 95, '#eab04a'), (395, 130, '#5fa8b0')):
+            p.line([(bx, by), (bx + 6, 250)], '#d8d0e0', 1.5)
+            p.oval(bx, by, 21, 25, c)
+    base = paint(room)
+    pair = lambda r, y, eyes: lambda p: (friend(p, 2, 240 - r * 1.05, y, r, turn=.2, eyes=eyes), friend(p, 1, 240 + r * 1.05, y + r * .1, r, turn=-.2, eyes=eyes))
+    dim = np.array([.36, .38, .48])
+    none = iso_noise(over(base * dim, pair(62, 140, 'dot'), np.array([.50, .52, .68]), .25), 320)
+    near = over(base * [.52, .54, .64], pair(62, 140, 'happy'), 1.05)
+    far = over(base * dim, pair(24, 175, 'dot'), np.array([.50, .52, .68]), .25)
+    return steps((none, 'No flash', 'dark and grainy', OFF), (far, 'Flash, too far', 'its light does not reach', OFF),
+                 (near, 'Flash, 1 to 2 metres', 'friends bright, room darker', ON))
+
+
 # The guide: people
+
+FRIENDS = [('#d9604a', '#4a352a', SKIN, 'bob'), ('#4f7fa8', '#2e2622', '#d49a72', 'short'), ('#eab04a', '#9a5f34', '#f3cbaa', 'long'),
+           ('#6e9a66', '#2b2320', '#a86f4c', 'curly'), ('#a274ac', '#6b4630', SKIN, 'bun')]
+
+
+def friend(p, i, x, y, r, **more):
+    top, hair, skin, style = FRIENDS[i % len(FRIENDS)]
+    bust(p, x, y, r, top, hair=hair, skin=skin, style=style, **more)
+
 
 def portrait():
     def busy(p):
         park(p)
         p.box(350, 60, 420, 110, '#e8c02e', 4)
-        p.line([(385, 110), (385, 240)], '#444444', 6)
-        p.box(60, 170, 150, 235, '#b03a3a', 8)
-        p.line([(243, 0), (243, 90)], '#5a4636', 9)
-    street_ = paint(busy)
-    calm = blur(paint(lambda p: park(p, 260)), 9) * .8
-    sun = lambda p: bust(p, 240, 130, 62, '#efe9dd', hard=True)
-    return steps((np.clip(over(street_, sun, 1.12) * 1.06, 0, 1), 'Midday sun', 'dark eyes, busy background', OFF),
-                 (over(calm, lambda p: bust(p, 240, 140, 104, '#efe9dd', nose=2.3)), 'Too close', 'the nose grows', OFF),
-                 (over(calm, lambda p: bust(p, 250, 120, 58, '#efe9dd', turn=-.4)), 'Shade, two steps back', 'calm background', ON))
+        p.line([(385, 110), (385, 240)], '#7a6a5a', 6)
+        p.box(60, 170, 150, 235, '#c8685a', 8)
+        p.line([(243, 0), (243, 90)], '#7a5f4a', 9)
+    calm = blur(paint(lambda p: park(p, 260)), 9) * .92
+    blouse = '#f3e3c8'
+
+    def sun(p):
+        bust(p, 240, 132, 66, blouse, eyes='squint', skin='#f7cda6')
+    return steps((np.clip(over(paint(busy), sun) * 1.08, 0, 1), 'Midday sun', 'squinting, busy background', OFF),
+                 (over(calm, lambda p: bust(p, 240, 150, 118, blouse, nose=1.5)), 'Too close', 'the nose grows', OFF),
+                 (over(calm, lambda p: bust(p, 250, 128, 62, blouse, turn=-.3, eyes='happy')), 'Shade, two steps back', 'calm background', ON))
 
 
 def group():
     back = blur(paint(park), 2)
-    look = [('#c8432f', '#3b2a21'), ('#3f6186', '#1f1a17'), ('#e0a33a', '#7a4a24'), ('#5b8757', '#2b211c'), ('#8a5a94', '#4a3324'), ('#2f7f86', '#22201e')]
 
-    def people(spots):
+    def people(spots, eyes='dot'):
         def f(p):
             for i, (x, y, r) in enumerate(spots):
-                bust(p, x, y, r, look[i % 6][0], hair=look[i % 6][1], long=i % 2 == 0)
+                friend(p, i, x, y, r, eyes=eyes)
         return f
-    cut = over(back, people([(6, 130, 40), (120, 120, 40), (240, 130, 40), (360, 120, 40), (476, 130, 40)]))
-    far = blur(over(back, people([(120, 88, 24), (240, 84, 24), (360, 88, 24)])), 3.2)
-    rows = over(far, people([(70, 165, 42), (185, 172, 42), (300, 172, 42), (415, 165, 42)]))
-    curve = over(back, people([(95, 128, 31), (166, 142, 31), (240, 148, 31), (314, 142, 31), (385, 128, 31)]))
+    cut = over(back, people([(0, 130, 43), (120, 124, 43), (240, 130, 43), (360, 124, 43), (480, 130, 43)]))
+    far = blur(over(back, people([(120, 80, 27), (240, 76, 27), (360, 80, 27)])), 3)
+    rows = over(far, people([(70, 165, 44), (185, 172, 44), (300, 172, 44), (415, 165, 44)]))
+    curve = over(back, people([(80, 124, 36), (160, 138, 36), (240, 144, 36), (320, 138, 36), (400, 124, 36)], 'happy'))
     return steps((cut, 'No room at the sides', 'someone is cut off', OFF), (rows, 'Two deep rows', 'the back one is not sharp', OFF),
                  (curve, 'One gentle curve', 'same distance: all sharp', ON))
 
 
 def backlit():
-    bright = sky('#9cc8e6', '#fff3d6', 260)
-    who = lambda p: bust(p, 240, 128, 60, '#8a5a94')
-    auto = over(bright, who, .22)
-    tap = over(auto, lambda p: [p.line(q, '#ffd257', 2.5) for q in ([(196, 86), (284, 86), (284, 178), (196, 178), (196, 86)],)])
-    lit = over(np.clip(bright * .35 + .68, 0, 1), who, .95)
+    bright = over(sky('#9cc8e6', '#fff3d6', 260), lambda p: p.oval(240, 60, 44, 44, '#fffbe6'))
+    who = lambda eyes: lambda p: friend(p, 2, 240, 142, 66, eyes=eyes)
+    auto = over(bright, who('dot'), dusk=.95)
+    tap = over(auto, lambda p: p.line([(188, 96), (292, 96), (292, 206), (188, 206), (188, 96)], '#ffd257', 3))
+    lit = over(np.clip(bright * .35 + .68, 0, 1), who('happy'))
     return steps((auto, 'AUTO', 'the sky wins, the face is dark', OFF), (tap, 'Tap the face', 'then raise LIGHT', None),
                  (lit, 'LIGHT +1', 'face clear; a white sky is fine', ON))
 
@@ -394,50 +504,55 @@ def backlit():
 # The guide: selfies
 
 def selfie():
-    room = blur(paint(lambda p: (p.box(0, 0, W, H, '#cdbfa8'), p.box(40, 40, 150, 200, '#8a6f52'), p.box(330, 70, 440, 220, '#6f8a72'))), 6)
-    glare = blur(paint(lambda p: (p.box(0, 0, W, H, '#cdbfa8'), p.box(140, 0, 340, 240, '#ffffff'))), 5)
-    behind = over(glare, lambda p: bust(p, 240, 130, 62, BLUE, arm=(400, 330)), .28)
-    low = over(room * .9, lambda p: bust(p, 240, 110, 78, BLUE, pitch=-1, nose=1.7, arm=(420, 330)))
-    good = over(room, lambda p: bust(p, 235, 138, 62, BLUE, pitch=.8, turn=.35, arm=(390, 330)), .82 + .26 * ramp('x', 330, 150))
+    def room(p):
+        p.box(0, 0, W, H, '#e6d3b3')
+        p.box(45, 45, 135, 165, '#d98f6a', 4)
+        p.box(350, 60, 440, 150, '#8fb0a0', 4)
+        p.box(0, 262, W, H, '#c9a57c')
+    plain = blur(paint(room), 4)
+    glare = blur(paint(lambda p: (room(p), p.box(130, 0, 350, 230, '#ffffff'), p.box(140, 0, 340, 220, '#e4f3fa'))), 3)
+    me = lambda **k: lambda p: friend(p, 1, 240, 140, 68, arm=(430, 345), **k)
+    behind = over(glare, me(), dusk=.95)
+    low = over(plain, lambda p: friend(p, 1, 240, 118, 86, pitch=-1, nose=1.2, arm=(450, 345)))
+    good = over(plain, me(pitch=.8, turn=.3, eyes='happy'), shade(.82 + .25 * ramp('x', 330, 190)))
     return steps((behind, 'Window behind you', 'dark face', OFF), (low, 'Phone too low', 'big chin and nose', OFF),
                  (good, 'Face the window', 'phone a little above your eyes', ON))
 
 
 def friends():
-    back = blur(paint(park), 5)
-    look = [('#c8432f', '#3b2a21'), ('#3f6186', '#1f1a17'), ('#e0a33a', '#7a4a24'), ('#5b8757', '#2b211c'), ('#8a5a94', '#4a3324')]
+    back = blur(paint(park), 4)
 
-    def people(spots):
+    def people(spots, eyes='dot'):
         def f(p):
             for x, y, r, i, turn in spots:
-                bust(p, x, y, r, look[i][0], turn=turn, hair=look[i][1], long=i % 2 == 0, arm=(430, 340) if i == 9 else None)
+                friend(p, i, x, y, r, turn=turn, eyes=eyes)
         return f
 
     def upright(a):
-        out = a * .06
-        out[:, 125:355] = a[:, 125:355]
+        out = np.ones_like(a) * np.array([.16, .15, .14])
+        out[:, 120:360] = a[:, 120:360]
         return out
-    apart = upright(over(back, people([(164, 140, 27, 1, 0), (240, 140, 27, 0, 0), (316, 140, 27, 2, 0)])))
-    close = upright(over(back, people([(196, 92, 44, 1, .3), (290, 108, 44, 2, -.3), (236, 180, 50, 0, 0)])))
-    wide = over(back, people([(110, 110, 42, 3, .4), (196, 90, 42, 1, .2), (290, 92, 42, 2, -.2), (374, 112, 42, 4, -.4), (242, 178, 50, 0, 0)]))
+    apart = upright(over(back, people([(160, 140, 29, 1, 0), (240, 140, 29, 0, 0), (320, 140, 29, 2, 0)])))
+    close = upright(over(back, people([(190, 92, 48, 1, .3), (292, 104, 48, 2, -.3), (238, 182, 52, 0, 0)], 'happy')))
+    wide = over(back, people([(108, 112, 46, 3, .3), (196, 84, 46, 1, .2), (292, 84, 46, 2, -.2), (380, 112, 46, 4, -.3), (242, 182, 52, 0, 0)], 'happy'))
     return steps((apart, 'Heads in a row', 'far apart, stiff', OFF), (close, 'Heads together', 'at different heights', ON),
                  (wide, 'More than three', 'turn the phone sideways', ON))
 
 
 def selfie_view():
     base = over(SEE, view)
-    hide = over(base, lambda p: bust(p, 245, 150, 92, '#e0a33a'))
-    good = over(base, lambda p: bust(p, 385, 200, 46, '#e0a33a', turn=-.3, pitch=.4), .85 + .22 * ramp('x', 440, 340))
+    hide = over(base, lambda p: friend(p, 2, 245, 150, 100))
+    good = over(base, lambda p: friend(p, 2, 385, 196, 50, turn=-.3, pitch=.4, eyes='happy'), shade(.75 + .3 * ramp('x', 440, 340)))
     tilted = np.clip(rotate(np.pad(good, ((70, 70), (70, 70), (0, 0)), mode='edge'), -9, reshape=False, order=1), 0, 1)[70:-70, 70:-70]
     return steps((hide, 'In the middle', 'you hide the view', OFF), (tilted, 'Phone not level', 'the lake runs out', OFF),
                  (over(good, grid), 'In a lower corner', 'arm long, sun from the side', ON))
 
 
 def selfie_night():
-    lights = blur(night(), 5)
-    who = lambda p: bust(p, 240, 135, 64, '#2f7f86', arm=(400, 330))
-    dark = iso_noise(over(lights, who, .16), 2000)
-    warm = over(lights, who, np.array([1.02, .86, .66]) * (.55 + .5 * ramp('x', 360, 160)))
+    lights = np.clip(blur(night(), 5) * 1.25 + .03, 0, 1)
+    who = lambda eyes: lambda p: friend(p, 0, 240, 142, 68, arm=(430, 345), eyes=eyes)
+    dark = iso_noise(over(lights, who('dot'), np.array([.50, .52, .68]), .25) * .9, 400)
+    warm = over(lights, who('happy'), np.array([1.03, .95, .84]) * shade(.5 + .55 * ramp('x', 350, 180)))
     return steps((dark, 'Away from the light', 'dark and grainy', OFF), (warm, 'Face a shop window', 'it lights your face', ON))
 
 
@@ -498,12 +613,12 @@ def walker():
     lit = paint(wall)
     v = np.mgrid[:H, :W]
     patch = blur((((v[1] - v[0] * .35) > 150) & ((v[1] - v[0] * .35) < 330)).astype(float)[..., None], 2)
-    light = .34 + .72 * patch
+    light = np.array([.46, .5, .6]) * (1 - patch) + 1.04 * patch
     for i in range(N):
         a, x = lit * light, -30 + max(0, i - 2) * 38
         if i > 2:
             x = min(x, 270)
-            a = over(a, lambda p: person(p, x, 128, 170, '#f0c23f', look=1), .34 + .72 * patch)
+            a = over(a, lambda p: person(p, x, 128, 170, '#f0c23f', look=1), dusk=.95 * (1 - patch))
         yield finish(np.clip(a, 0, 1), 'Find the light' if i < 3 else 'Wait' if x < 230 else 'Now', 'and a plain background' if i < 3
                      else 'somebody is coming' if x < 230 else 'they step into it', ok=ON if x >= 230 else None)
 
@@ -521,7 +636,7 @@ def night_street():
             p.box(x, 150, x + 18, 210, ('#c96f5a', '#5f8fae', '#8a5a94')[(x - 320) // 40], 4)
     glow = np.exp(-(((np.mgrid[:H, :W][1] - 360) / 130.) ** 2 + ((np.mgrid[:H, :W][0] - 190) / 110.) ** 2))[..., None]
     window_ = np.clip(over(wet, shop) + glow * [.14, .09, .02], 0, 1)
-    lit = over(window_, lambda p: person(p, 245, 130, 160, '#3f6186', look=1), np.array([1, .84, .62]) * (.35 + .6 * (1 - ramp('x', 215, 275))))
+    lit = over(window_, lambda p: person(p, 245, 130, 160, '#3f6186', look=1), np.array([1.03, .95, .84]), .5 * ramp('x', 228, 262))
     return steps((shaken, 'Free in the hand', 'shaken', OFF), (wet, 'Lean on a wall', 'sharp; wet streets shine', ON),
                  (lit, 'Use a shop window', 'it is your lamp', ON))
 
@@ -531,8 +646,8 @@ def night_street():
 def silhouette():
     glow = sky('#5a4a8a', '#ffb765', 235)
     ground = lambda p: p.box(0, 262, W, H, '#1a1518')
-    who = lambda arms, look: lambda p: person(p, 240, 95, 210, RED, look=look, arms=arms)
-    auto = over(over(np.clip((glow * .55 + glow.mean(2, keepdims=True) * .45) * .55 + .42, 0, 1), lambda p: p.box(0, 262, W, H, '#6f625c')), who('down', 0), .55)
+    who = lambda arms, look: lambda p: person(p, 240, 100, 200, RED, look=look, arms=arms)
+    auto = over(over(np.clip((glow * .55 + glow.mean(2, keepdims=True) * .45) * .55 + .42, 0, 1), lambda p: p.box(0, 262, W, H, '#8f8078')), who('down', 0), dusk=.75)
     black = lambda arms, look: over(over(glow, ground), who(arms, look), .04)
     return steps((auto, 'AUTO', 'neither light nor dark', OFF), (black('down', 0), 'LIGHT -2', 'black, but the shape is a block', None),
                  (black('out', 1), 'Arms away, face in profile', 'the shape speaks', ON))
@@ -543,14 +658,21 @@ def concert():
     beams = sum(np.exp(-((v[1] - (x + (240 - x) * v[0] / 210)) / (6 + v[0] * .13)) ** 2)[..., None] * np.array(c)
                 for x, c in ((60, (.55, .15, .6)), (240, (.7, .6, .45)), (420, (.15, .3, .75)))) * np.clip(1 - v[0] / 330, 0, 1)[..., None]
     stage = np.clip(.03 + beams * .75, 0, 1)
-    singer = lambda p: (person(p, 240, 108, 165, '#8a2f3a', arms='down'), p.line([(228, 150), (236, 124)], '#111111', 4))
-    r = np.random.default_rng(2)
-    heads = [(x, 292 + r.uniform(-8, 8)) for x in range(10, 480, 44)]
-    crowd = lambda p: [(p.oval(x, y, 17, 20, HAIR), p.box(x - 24, y + 17, x + 24, H + 30, '#4a5568', 9)) for x, y in heads]
-    good = over(over(np.clip(stage * 1.35 + .02, 0, 1), singer, np.array([1.08, .98, .9])), crowd, .1)
-    burnt = over(np.clip(stage * 1.9 + .1, 0, 1), lambda p: (person(p, 240, 108, 165, '#ffd9d9', skin='#ffffff', hair='#b9a08e')), 1.15)
-    return steps((over(over(stage * .4, singer, .16), crowd, 1.7), 'Flash', 'lights the heads before you', OFF),
-                 (over(burnt, crowd, .25), 'AUTO', 'the face burns out', OFF), (good, 'Tap the face, LIGHT -0.7', 'face and beams', ON))
+    singer = lambda eyes: lambda p: (person(p, 240, 108, 165, '#d9604a', eyes=eyes), p.line([(229, 152), (237, 131)], '#4a4a55', 4),
+                                     p.oval(238, 129, 4, 4, '#6a6a78'))
+    spots = [(x, 292 + 7 * np.sin(x)) for x in range(10, 480, 46)]
+
+    def crowd(p):
+        for i, (x, y) in enumerate(spots):
+            top, hair, _, _ = FRIENDS[i % 5]
+            p.box(x - 23, y + 14, x + 23, H + 30, top, 10)
+            p.oval(x, y, 18, 19, hair)
+    good = over(over(np.clip(stage * 1.35 + .05, 0, 1), singer('happy')), crowd, .22)
+    burnt = over(over(np.clip(stage * 1.7 + .22, 0, 1), singer('dot'), 1.0) , crowd, .4)
+    m = (over(np.zeros((H, W, 3)), singer('dot')).max(2, keepdims=True) > .02) * .62
+    burnt = burnt * (1 - m) + m
+    return steps((over(over(stage * .5 + .03, singer('dot'), dusk=1) * .75, crowd, 1.15), 'Flash', 'lights the heads before you', OFF),
+                 (burnt, 'AUTO', 'the face burns out', OFF), (good, 'Tap the face, LIGHT -0.7', 'face and beams', ON))
 
 
 def food():
@@ -612,5 +734,5 @@ def keystone():
 
 
 SCENES = {f.__name__.replace('_', ''): f for f in (
-    closer, thirds, freeze, white_black, window, angle, place, horizon, roll, portrait, group, backlit, selfie, friends, selfie_view,
+    closer, thirds, light, flash, freeze, white_black, window, angle, place, horizon, roll, portrait, group, backlit, selfie, friends, selfie_view,
     selfie_night, sunset, woods, walker, night_street, silhouette, concert, food, water, keystone)}

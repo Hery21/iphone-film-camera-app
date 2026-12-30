@@ -7,7 +7,7 @@ public struct DemoPlayback {
     /// Examples that go step by step, with something to read at each.
     static let steps: Set<String> = [
         "thirds", "whiteblack", "window", "angle", "place", "horizon", "portrait", "group", "backlit", "selfie", "friends",
-        "selfieview", "selfienight", "sunset", "woods", "nightstreet", "silhouette", "concert", "food", "story", "film"
+        "selfieview", "selfienight", "flash", "sunset", "woods", "nightstreet", "silhouette", "concert", "food", "story", "film"
     ]
 
     private let isStepwise: Bool
