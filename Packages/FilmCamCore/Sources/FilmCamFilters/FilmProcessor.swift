@@ -14,10 +14,27 @@ public final class FilmProcessor {
 
     public let context: CIContext
 
-    /// - Parameter device: the Metal device to render with, or nil for Core Image's choice.
-    public init(device: MTLDevice? = nil) {
-        let options: [CIContextOption: Any] = [.workingColorSpace: FilmProcessor.colorSpace]
+    /// Keeps grain, dust, leak and shade from frame to frame, instead of computing them again for each.
+    private let isPreview: Bool
+    private var textures: [String: (key: String, image: CIImage)] = [:]
+
+    /// For photos.
+    public init() {
+        context = CIContext(options: [.workingColorSpace: FilmProcessor.colorSpace])
+        isPreview = false
+    }
+
+    /// For the viewfinder: the same looks, with less work for each frame.
+    public init(previewOn device: MTLDevice?) {
+        let options: [CIContextOption: Any] = [
+            .workingColorSpace: FilmProcessor.colorSpace,
+            // Half the memory traffic of the usual half floats; eight bits are what the screen shows.
+            .workingFormat: NSNumber(value: CIFormat.BGRA8.rawValue),
+            // No frame is drawn twice.
+            .cacheIntermediates: false
+        ]
         context = device.map { CIContext(mtlDevice: $0, options: options) } ?? CIContext(options: options)
+        isPreview = true
     }
 
     // MARK: Photos
@@ -97,6 +114,25 @@ public final class FilmProcessor {
         return image.cropped(to: extent)
     }
 
+    /// What `make` computes, drawn once in the preview and then reused until the look or the size changes.
+    private func texture(_ name: String, _ amount: Double, _ extent: CGRect, _ make: () -> CIImage) -> CIImage {
+        guard isPreview else { return make() }
+        let area = extent.integral
+        let key = "\(amount) \(area)"
+        if let known = textures[name], known.key == key { return known.image }
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, Int(area.width), Int(area.height), kCVPixelFormatType_32BGRA, attributes, &buffer)
+        guard let target = buffer else { return make() }
+        let move = CGAffineTransform(translationX: -area.minX, y: -area.minY)
+        context.render(make().transformed(by: move), to: target, bounds: CGRect(origin: .zero, size: area.size),
+                       colorSpace: FilmProcessor.colorSpace)
+        let image = CIImage(cvPixelBuffer: target, options: [.colorSpace: FilmProcessor.colorSpace])
+            .transformed(by: move.inverted())
+        textures[name] = (key, image)
+        return image
+    }
+
     private func parameters(_ m: ColorMatrix) -> [String: Any] {
         func row(_ r: Int) -> CIVector {
             return CIVector(x: CGFloat(m.rows[r][0]), y: CGFloat(m.rows[r][1]), z: CGFloat(m.rows[r][2]), w: 0)
@@ -134,26 +170,30 @@ public final class FilmProcessor {
     private func addLightLeak(_ amount: Double, to image: CIImage) -> CIImage {
         let extent = image.extent
         let a = CGFloat(amount)
-        let leak = CIFilter(name: "CIRadialGradient", parameters: [
-            kCIInputCenterKey: CIVector(x: extent.maxX + extent.width * 0.05, y: extent.minY + extent.height * 0.7),
-            "inputRadius0": 0,
-            "inputRadius1": extent.width * 0.65,
-            "inputColor0": CIColor(red: a, green: a * 0.45, blue: a * 0.1),
-            "inputColor1": CIColor(red: 0, green: 0, blue: 0)
-        ])!.outputImage!.cropped(to: extent)
+        let leak = texture("leak", amount, extent) {
+            CIFilter(name: "CIRadialGradient", parameters: [
+                kCIInputCenterKey: CIVector(x: extent.maxX + extent.width * 0.05, y: extent.minY + extent.height * 0.7),
+                "inputRadius0": 0,
+                "inputRadius1": extent.width * 0.65,
+                "inputColor0": CIColor(red: a, green: a * 0.45, blue: a * 0.1),
+                "inputColor1": CIColor(red: 0, green: 0, blue: 0)
+            ])!.outputImage!
+        }.cropped(to: extent)
         return leak.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
     private func addVignette(_ amount: Double, to image: CIImage) -> CIImage {
         let extent = image.extent
         let edge = 1 - CGFloat(amount) * 0.7
-        let shade = CIFilter(name: "CIRadialGradient", parameters: [
-            kCIInputCenterKey: CIVector(x: extent.midX, y: extent.midY),
-            "inputRadius0": min(extent.width, extent.height) * 0.4,
-            "inputRadius1": hypot(extent.width, extent.height) / 2,
-            "inputColor0": CIColor(red: 1, green: 1, blue: 1),
-            "inputColor1": CIColor(red: edge, green: edge, blue: edge)
-        ])!.outputImage!.cropped(to: extent)
+        let shade = texture("shade", amount, extent) {
+            CIFilter(name: "CIRadialGradient", parameters: [
+                kCIInputCenterKey: CIVector(x: extent.midX, y: extent.midY),
+                "inputRadius0": min(extent.width, extent.height) * 0.4,
+                "inputRadius1": hypot(extent.width, extent.height) / 2,
+                "inputColor0": CIColor(red: 1, green: 1, blue: 1),
+                "inputColor1": CIColor(red: edge, green: edge, blue: edge)
+            ])!.outputImage!
+        }.cropped(to: extent)
         return shade.applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
@@ -193,12 +233,13 @@ public final class FilmProcessor {
             .concatenating(CGAffineTransform(scaleX: unit, y: unit))
             .concatenating(CGAffineTransform(translationX: image.extent.midX, y: image.extent.midY))
         let strength = CIVector(x: CGFloat(amount), y: 0, z: 0, w: 0)
-        let specks = dust
-            .transformed(by: place)
-            .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": strength, "inputGVector": strength, "inputBVector": strength
-            ])
-            .cropped(to: image.extent)
+        let specks = texture("dust \(turns)", amount, image.extent) {
+            dust.transformed(by: place)
+                .applyingFilter("CIColorMatrix", parameters: [
+                    "inputRVector": strength, "inputGVector": strength, "inputBVector": strength
+                ])
+                .composited(over: CIImage(color: .black))
+        }.cropped(to: image.extent)
         return specks.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 
@@ -207,15 +248,16 @@ public final class FilmProcessor {
         let gain = CGFloat(amount) * 0.6
         let mono = CIVector(x: 0, y: gain, z: 0, w: 0)
         let bias = 0.5 - gain / 2
-        let noise = CIFilter(name: "CIRandomGenerator")!.outputImage!
         let size = max(1, unit)
-        let grain = noise.settingAlphaOne(in: noise.extent)
-            .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": mono, "inputGVector": mono, "inputBVector": mono,
-                "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
-            ])
-            .transformed(by: CGAffineTransform(scaleX: size, y: size))
-            .cropped(to: image.extent)
+        let grain = texture("grain", amount, image.extent) {
+            let noise = CIFilter(name: "CIRandomGenerator")!.outputImage!
+            return noise.settingAlphaOne(in: noise.extent)
+                .applyingFilter("CIColorMatrix", parameters: [
+                    "inputRVector": mono, "inputGVector": mono, "inputBVector": mono,
+                    "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
+                ])
+                .transformed(by: CGAffineTransform(scaleX: size, y: size))
+        }.cropped(to: image.extent)
         return grain.applyingFilter("CISoftLightBlendMode", parameters: [kCIInputBackgroundImageKey: image])
     }
 

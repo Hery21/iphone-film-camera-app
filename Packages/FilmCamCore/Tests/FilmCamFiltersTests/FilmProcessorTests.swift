@@ -2,6 +2,7 @@
 import CoreImage
 import FilmCamCore
 import ImageIO
+import Metal
 import XCTest
 @testable import FilmCamFilters
 
@@ -57,6 +58,31 @@ final class FilmProcessorTests: XCTestCase {
             let bytes = pixels(output)
             XCTAssertTrue(stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 }, look.name)
         }
+    }
+
+    /// The viewfinder takes short cuts. What it shows must still be what the photo will be.
+    func testThePreviewShowsWhatThePhotoWillBe() {
+        let preview = FilmProcessor(previewOn: MTLCreateSystemDefaultDevice())
+        let left = solid(0.7, 0.5, 0.35, width: 200)
+        let scene = left.composited(over: solid(0.2, 0.35, 0.5))
+        for look in FilmLookParams.presets {
+            // Twice: the second time from the kept textures.
+            _ = pixels(preview.apply(look, to: scene, date: date))
+            let shown = pixels(preview.apply(look, to: scene, date: date)), photo = pixels(develop(scene, look))
+            let difference = zip(shown, photo).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+            XCTAssertLessThan(Double(difference) / Double(photo.count), 1.5, look.name)
+        }
+    }
+
+    func testAnotherSizeOrStrengthGetsNewTextures() {
+        let preview = FilmProcessor(previewOn: nil)
+        func corner(_ vignette: Double, _ width: CGFloat) -> Int {
+            let look = FilmLookParams(name: "", vignette: vignette)
+            return pixel(preview.apply(look, to: solid(0.6, 0.6, 0.6, width: width), date: date), x: width - 2, y: 1)[0]
+        }
+        let strong = corner(1, 400)
+        XCTAssertGreaterThan(corner(0.3, 400), strong + 20)
+        XCTAssertEqual(corner(1, 600), strong, accuracy: 4)
     }
 
     func testVignetteDarkensOnlyTheCorners() {

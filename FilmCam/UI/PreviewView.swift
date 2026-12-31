@@ -6,7 +6,10 @@ import MetalKit
 /// The viewfinder: draws camera frames with the look, letterboxed, with an optional grid. Main queue only.
 final class PreviewView: MTKView {
 
-    var look = FilmLookParams.original
+    /// Another film may be faster to draw: it gets a new chance.
+    var look = FilmLookParams.original { didSet { if look.name != oldValue.name { budget = PreviewBudget() } } }
+    /// Pixels per point at full detail.
+    var fullScale: CGFloat = 1 { didSet { updateScale() } }
     var aspect = AspectRatio.fourThree { didSet { setNeedsLayout() } }
     /// The grid comes with a level.
     var showsGrid = false {
@@ -29,13 +32,15 @@ final class PreviewView: MTKView {
     private let commandQueue: MTLCommandQueue?
     private let grid = CAShapeLayer()
     private let level = CAShapeLayer()
-    private var budget = PreviewBudget()
+    private var budget = PreviewBudget() {
+        didSet { if budget.detail != oldValue.detail { updateScale() } }
+    }
     private var isDrawing = false
     private var pending: CVPixelBuffer?
 
     init() {
         let device = MTLCreateSystemDefaultDevice()
-        processor = FilmProcessor(device: device)
+        processor = FilmProcessor(previewOn: device)
         commandQueue = device?.makeCommandQueue()
         super.init(frame: .zero, device: device)
         // Drawn when a frame arrives, not by a timer. Core Image writes to the drawable directly.
@@ -81,7 +86,7 @@ final class PreviewView: MTKView {
         let target = Framing.fit(picture.extent.size, in: bounds).integral
         let scaled = picture.transformed(by: CGAffineTransform(scaleX: target.width / picture.extent.width,
                                                                y: target.height / picture.extent.height))
-        let image = processor.apply(look, to: scaled, date: Date(), lite: budget.isLite)
+        let image = processor.apply(look, to: scaled, date: Date(), lite: budget.detail == .lite)
             .transformed(by: CGAffineTransform(translationX: target.minX, y: target.minY))
             .composited(over: CIImage(color: .black).cropped(to: bounds))
         processor.context.render(image, to: drawable.texture, commandBuffer: commands, bounds: bounds,
@@ -91,10 +96,25 @@ final class PreviewView: MTKView {
             let seconds = CACurrentMediaTime() - start
             DispatchQueue.main.async {
                 self?.budget.record(seconds: seconds)
+                self?.report(seconds)
                 self?.isDrawing = false
             }
         }
         commands.commit()
+    }
+
+    private func updateScale() { contentScaleFactor = fullScale * (budget.detail == .full ? 1 : 0.7) }
+
+    // To see in the device's log whether the camera or the drawing is slow.
+    private var drawn = 0, spent = 0.0, since = CACurrentMediaTime()
+
+    private func report(_ seconds: Double) {
+        drawn += 1
+        spent += seconds
+        guard drawn == 90 else { return }
+        let now = CACurrentMediaTime()
+        NSLog("Preview %.0f fps, %.0f ms a frame, detail %d", 90 / (now - since), spent / 90 * 1000, budget.detail.rawValue)
+        (drawn, spent, since) = (0, 0, now)
     }
 
     /// Keeps the level's line on the true horizon. It lights up when the phone is straight.

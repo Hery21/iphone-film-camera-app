@@ -3,21 +3,32 @@ import XCTest
 
 final class PreviewBudgetTests: XCTestCase {
 
-    func testStartsWithAllEffects() {
-        XCTAssertFalse(PreviewBudget().isLite)
+    private func budget(after frames: Int, seconds: Double) -> PreviewBudget {
+        var budget = PreviewBudget()
+        for _ in 0..<frames { budget.record(seconds: seconds) }
+        return budget
     }
 
-    func testOneSlowFrameIsForgiven() {
-        var budget = PreviewBudget()
-        for i in 0..<100 { budget.record(seconds: i % 5 == 0 ? 0.2 : 0.01) }
-        XCTAssertFalse(budget.isLite)
+    func testStartsWithEverything() {
+        XCTAssertEqual(PreviewBudget().detail, .full)
     }
 
-    func testSustainedSlowFramesDropTheCostlyEffectsForGood() {
+    /// A frame that takes a little longer than 1/30 s makes the next one drop out: half the speed.
+    func testAFrameThatMissesTheNextOneIsTooSlow() {
+        XCTAssertEqual(budget(after: 15, seconds: 0.036).detail, .small)
+        XCTAssertEqual(budget(after: 500, seconds: 0.025).detail, .full)
+    }
+
+    func testSavesPixelsFirstAndEffectsLast() {
+        XCTAssertEqual(budget(after: 14, seconds: 0.05).detail, .full, "a hiccup is no reason")
+        XCTAssertEqual(budget(after: 29, seconds: 0.05).detail, .small)
+        XCTAssertEqual(budget(after: 30, seconds: 0.05).detail, .lite)
+        XCTAssertEqual(budget(after: 500, seconds: 0.05).detail, .lite)
+    }
+
+    func testFastFramesMakeUpForSlowOnes() {
         var budget = PreviewBudget()
-        for _ in 0..<15 { budget.record(seconds: 0.08) }
-        XCTAssertTrue(budget.isLite)
-        for _ in 0..<100 { budget.record(seconds: 0.01) }
-        XCTAssertTrue(budget.isLite, "switching back and forth would flicker")
+        for frame in 0..<200 { budget.record(seconds: frame % 2 == 0 ? 0.05 : 0.01) }
+        XCTAssertEqual(budget.detail, .full)
     }
 }
