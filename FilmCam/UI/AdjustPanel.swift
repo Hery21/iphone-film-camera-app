@@ -7,7 +7,7 @@ final class AdjustPanel: UIView {
     static let size = CGSize(width: 370, height: 80)
 
     var onSetting: (CameraControls.Setting) -> Void = { _ in }
-    /// How far the finger moved, as a fraction of the setting's range.
+    /// How far the value should move, as a fraction of its range, see `Ruler`.
     var onDrag: (Double) -> Void = { _ in }
     var onAutomatic: () -> Void = {}
 
@@ -21,6 +21,7 @@ final class AdjustPanel: UIView {
     }
     private let scale = UIControl()
     private let needle = UIView()
+    private var lastDrag: TimeInterval?
 
     init() {
         super.init(frame: CGRect(origin: .zero, size: AdjustPanel.size))
@@ -56,6 +57,7 @@ final class AdjustPanel: UIView {
         needle.isUserInteractionEnabled = false
         scale.add(needle, x: 0, y: 2, width: 18, height: 34)
         scale.addTarget(self, action: #selector(dragged), for: [.touchDragInside, .touchDragOutside])
+        scale.addTarget(self, action: #selector(dragStarted), for: .touchDown)
         scale.isAccessibilityElement = true
         scale.accessibilityTraits = .adjustable
         scale.accessibilityLabel = "Ruler"
@@ -102,8 +104,13 @@ final class AdjustPanel: UIView {
     @objc private func dragged(_ control: UIControl, event: UIEvent) {
         guard let touch = event.touches(for: control)?.first else { return }
         let distance = touch.location(in: control).x - touch.previousLocation(in: control).x
-        onDrag(Double(distance / AdjustPanel.travel))
+        // The first movement of a touch has no time to measure from: it counts as slow.
+        let seconds = touch.timestamp - (lastDrag ?? touch.timestamp)
+        lastDrag = touch.timestamp
+        onDrag(Ruler.amount(moved: Double(distance / AdjustPanel.travel), seconds: seconds))
     }
+
+    @objc private func dragStarted() { lastDrag = nil }
 
     @objc private func automaticTapped() { onAutomatic() }
 }
