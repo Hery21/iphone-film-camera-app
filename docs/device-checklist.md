@@ -38,6 +38,10 @@ Add a line in the same commit as the feature it covers.
   Shape and Grid beside the shutter. The picture keeps its size and the shutter stays free.
 - ☐ AUTO makes shutter, ISO, LIGHT, WHITE and FOCUS automatic and lets a held focus go.
 - ☐ The picture follows the ruler without stutter in S, ISO and M. (Below 1/30 it gets fewer frames: each takes that long.)
+- ☐ Tapping SHUTTER, ISO, WHITE or FOCUS changes nothing; the ruler starts at what the camera uses. In AUTO, moving
+  SHUTTER switches to S and ISO to ISO; the other one as well makes it M.
+- ☐ The viewfinder is fluent on the 5s. The device's log (`idevicesyslog`, "Preview") says frames per second, time for
+  each, and detail: 0 all, 1 fewer pixels, 2 without grain, dust and glow.
 
 ## Learn
 - ☐ Each lesson and guide page shows its own example; the ✗ and ✓ steps stay long enough to read.
