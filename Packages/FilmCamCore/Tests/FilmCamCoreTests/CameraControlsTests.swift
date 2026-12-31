@@ -3,7 +3,7 @@ import XCTest
 
 final class CameraControlsTests: XCTestCase {
 
-    private let metered = Exposure(seconds: 1.0 / 100, iso: 200)
+    private let metered = Reading(exposure: Exposure(seconds: 1.0 / 100, iso: 200), kelvin: 4000, focus: 0.3)
     private let limits = ExposureLimits(iso: 32...1600, shutter: 1.0 / 8000...1.0 / 3)
 
     private func controls(_ mode: CameraControls.Mode) -> CameraControls {
@@ -50,10 +50,12 @@ final class CameraControlsTests: XCTestCase {
     func testAutomaticExposureLeavesWhiteBalanceAndFocusAlone() {
         var controls = self.controls(.shutter)
         controls.select(.whiteBalance)
+        controls.adjust(by: 0.1, metered: metered, limits: limits)
+        let kelvin = controls.manual.kelvin
         controls.select(.shutter)
-        controls.reset(metered: metered)
+        controls.reset()
         XCTAssertEqual(controls.mode, .auto)
-        XCTAssertEqual(controls.manual, ManualControls(kelvin: 5500))
+        XCTAssertEqual(controls.manual, ManualControls(kelvin: kelvin))
     }
 
     func testChoosingTheCurrentModeAgainKeepsItsValue() {
@@ -67,6 +69,7 @@ final class CameraControlsTests: XCTestCase {
     func testModesLeaveWhiteBalanceAndFocusAlone() {
         var controls = CameraControls()
         controls.select(.focus)
+        controls.adjust(by: 0.1, metered: metered, limits: limits)
         controls.select(.shutter, metered: metered)
         XCTAssertNotNil(controls.manual.focus)
     }
@@ -82,11 +85,54 @@ final class CameraControlsTests: XCTestCase {
 
     // MARK: Display
 
-    func testSelectingWhiteBalanceSetsItByHand() {
-        var controls = CameraControls()
-        controls.select(.whiteBalance)
-        XCTAssertEqual(controls.selected, .whiteBalance)
-        XCTAssertEqual(controls.manual.kelvin, 5500)
+    /// A tap only says what the ruler is for. The camera goes on by itself until the ruler moves.
+    func testATapChangesNothing() {
+        for setting in CameraControls.Setting.allCases {
+            var controls = CameraControls()
+            controls.select(setting)
+            XCTAssertEqual(controls.selected, setting)
+            XCTAssertEqual(controls.manual, ManualControls(), "\(setting)")
+            XCTAssertEqual(controls.mode, .auto)
+        }
+    }
+
+    func testTheRulerStartsWhereTheCameraIs() {
+        for setting in CameraControls.Setting.allCases {
+            var controls = CameraControls()
+            controls.select(setting)
+            controls.adjust(by: 0, metered: metered, limits: limits)
+            switch setting {
+            case .shutter: XCTAssertEqual(controls.manual.shutter!, 1.0 / 100, accuracy: 1e-6)
+            case .iso: XCTAssertEqual(controls.manual.iso!, 200, accuracy: 1e-6)
+            case .brightness: XCTAssertEqual(controls.bias, 0, accuracy: 1e-6)
+            case .whiteBalance: XCTAssertEqual(controls.manual.kelvin!, 4000, accuracy: 0.1)
+            case .focus: XCTAssertEqual(controls.manual.focus!, 0.3, accuracy: 1e-6)
+            }
+        }
+    }
+
+    func testTheRulerChoosesTheModeThatTheSettingNeeds() {
+        func after(_ mode: CameraControls.Mode, _ setting: CameraControls.Setting) -> CameraControls {
+            var controls = self.controls(mode)
+            controls.select(setting)
+            controls.adjust(by: 0.1, metered: metered, limits: limits)
+            return controls
+        }
+        XCTAssertEqual(after(.auto, .shutter).mode, .shutter)
+        XCTAssertEqual(after(.auto, .iso).mode, .iso)
+        XCTAssertEqual(after(.shutter, .iso).mode, .manual, "both by hand now")
+        XCTAssertEqual(after(.shutter, .iso).manual.shutter, 1.0 / 100)
+        XCTAssertEqual(after(.iso, .shutter).mode, .manual)
+        XCTAssertEqual(after(.manual, .iso).mode, .manual)
+        XCTAssertEqual(after(.shutter, .whiteBalance).mode, .shutter)
+    }
+
+    func testGoingManualByRulerDropsTheBrightnessCorrection() {
+        var controls = self.controls(.shutter)
+        controls.bias = 1
+        controls.select(.iso)
+        controls.adjust(by: 0.1, metered: metered, limits: limits)
+        XCTAssertEqual(controls.bias, 0)
     }
 
     func testReturningToASettingKeepsItsValue() {
@@ -99,33 +145,34 @@ final class CameraControlsTests: XCTestCase {
         XCTAssertEqual(controls.manual.focus, focus)
     }
 
-    func testAutomaticValuesCannotBeSelected() {
-        var controls = CameraControls()
-        controls.select(.shutter)
-        XCTAssertEqual(controls.selected, .brightness)
-        controls = self.controls(.manual)
-        controls.select(.iso)
-        XCTAssertEqual(controls.selected, .iso)
+    func testManualHasNothingToCorrect() {
+        var controls = self.controls(.manual)
         controls.select(.brightness)
-        XCTAssertEqual(controls.selected, .iso, "nothing to correct when all is manual")
+        XCTAssertEqual(controls.selected, .shutter)
     }
 
     // MARK: Ruler
 
-    func testResetMakesTheSelectedSettingAutomaticAgain() {
-        var controls = self.controls(.iso)
+    func testResetMakesOnlyTheSelectedSettingAutomatic() {
+        var controls = self.controls(.manual)
         controls.select(.whiteBalance)
-        controls.reset(metered: metered)
+        controls.adjust(by: 0.1, metered: metered, limits: limits)
+        controls.reset()
         XCTAssertNil(controls.manual.kelvin)
-        XCTAssertEqual(controls.selected, .iso, "back to what the mode says")
-        controls.reset(metered: metered)
-        XCTAssertEqual(controls.mode, .auto, "an automatic ISO means the AUTO mode")
+        XCTAssertEqual(controls.mode, .manual)
+        controls.select(.shutter)
+        controls.reset()
+        XCTAssertEqual(controls.mode, .iso)
+        XCTAssertEqual(controls.manual, ManualControls(iso: 200))
+        controls.select(.iso)
+        controls.reset()
+        XCTAssertEqual(controls, { var all = CameraControls(); all.select(.iso); return all }())
     }
 
     func testResetOfBrightnessIsNoCorrection() {
         var controls = CameraControls()
         controls.bias = 1.5
-        controls.reset(metered: metered)
+        controls.reset()
         XCTAssertEqual(controls.bias, 0)
     }
 

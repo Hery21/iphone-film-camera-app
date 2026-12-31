@@ -7,7 +7,7 @@ protocol CameraServiceDelegate: AnyObject {
     /// Called on the video queue for every preview frame, upright.
     func cameraService(_ service: CameraService, didOutput frame: CVPixelBuffer)
     /// What the camera currently uses, a few times per second. `error`: stops too bright (+) or too dark (-).
-    func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float)
+    func cameraService(_ service: CameraService, didMeter reading: Reading, error: Float)
     /// Gravity along the screen's right and top edges, in g.
     func cameraService(_ service: CameraService, didFeelGravityX x: Double, y: Double)
     func cameraServiceWillCapture(_ service: CameraService)
@@ -46,6 +46,7 @@ class CameraService: NSObject {
     // Used on `sessionQueue` only.
     private var device: AVCaptureDevice?
     private var controls = ManualControls()
+    private var tint: Float = 0
     private var follower = ExposureFollower(metered: Exposure(seconds: 1.0 / 60, iso: 100))
     private var orientation = CaptureOrientation.portrait
     /// Counts focus requests, so that a delayed lock knows it is out of date.
@@ -240,8 +241,10 @@ class CameraService: NSObject {
                     }
                 }
                 if new.kelvin != old.kelvin {
+                    // Starts from the tint there is, or the colours would jump.
+                    if old.kelvin == nil { self.tint = d.colour.tint }
                     if let kelvin = new.kelvin, d.isLockingWhiteBalanceWithCustomDeviceGainsSupported {
-                        d.setWhiteBalanceModeLocked(with: d.gains(kelvin: kelvin), completionHandler: nil)
+                        d.setWhiteBalanceModeLocked(with: d.gains(kelvin: kelvin, tint: self.tint), completionHandler: nil)
                     } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
                         d.whiteBalanceMode = .continuousAutoWhiteBalance
                     }
@@ -277,8 +280,9 @@ class CameraService: NSObject {
 
     private func reportExposure() {
         guard let d = device else { return }
-        let exposure = Exposure(d), offset = d.exposureTargetOffset
-        DispatchQueue.main.async { self.delegate?.cameraService(self, didMeter: exposure, error: offset) }
+        let reading = Reading(exposure: Exposure(d), kelvin: d.colour.temperature, focus: d.lensPosition)
+        let offset = d.exposureTargetOffset
+        DispatchQueue.main.async { self.delegate?.cameraService(self, didMeter: reading, error: offset) }
     }
 
     /// When only one of shutter and ISO is fixed, the other follows the light.
@@ -345,8 +349,18 @@ private extension Exposure {
 }
 
 private extension AVCaptureDevice {
-    func gains(kelvin: Float) -> WhiteBalanceGains {
-        var gains = deviceWhiteBalanceGains(for: WhiteBalanceTemperatureAndTintValues(temperature: kelvin, tint: 0))
+    /// The colour of the light, as white balance takes it to be.
+    var colour: WhiteBalanceTemperatureAndTintValues {
+        return temperatureAndTintValues(for: possible(deviceWhiteBalanceGains))
+    }
+
+    func gains(kelvin: Float, tint: Float) -> WhiteBalanceGains {
+        return possible(deviceWhiteBalanceGains(for: WhiteBalanceTemperatureAndTintValues(temperature: kelvin, tint: tint)))
+    }
+
+    /// Others raise an exception, also the zeros that a camera has before it runs.
+    private func possible(_ gains: WhiteBalanceGains) -> WhiteBalanceGains {
+        var gains = gains
         gains.redGain = min(max(gains.redGain, 1), maxWhiteBalanceGain)
         gains.greenGain = min(max(gains.greenGain, 1), maxWhiteBalanceGain)
         gains.blueGain = min(max(gains.blueGain, 1), maxWhiteBalanceGain)

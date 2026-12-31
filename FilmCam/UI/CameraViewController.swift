@@ -36,7 +36,7 @@ final class CameraViewController: UIViewController {
     private var isAdjusting = false {
         didSet { showPanels() }
     }
-    private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
+    private var metered = Reading(exposure: Exposure(seconds: 1.0 / 60, iso: 100))
     private var meterError: Float = 0
     private let newFrame = Latest<CVPixelBuffer>()
     private var biasAtPanStart: Float = 0
@@ -132,7 +132,7 @@ final class CameraViewController: UIViewController {
         }
         panel.onAutomatic = { [weak self] in
             guard let self = self else { return }
-            self.change { $0.reset(metered: self.metered) }
+            self.change { $0.reset() }
         }
         showLooks()
         showSettings()
@@ -151,7 +151,7 @@ final class CameraViewController: UIViewController {
         super.viewDidLayoutSubviews()
         sheet.fit(in: view.safeAreaLayoutGuide.layoutFrame)
         // The sheet is scaled: draw no more pixels than end up on the screen.
-        preview.contentScaleFactor = UIScreen.main.scale * sheet.scale
+        preview.fullScale = UIScreen.main.scale * sheet.scale
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -578,8 +578,8 @@ extension CameraViewController: CameraServiceDelegate {
         DispatchQueue.main.async { if let frame = self.newFrame.take() { self.preview.show(frame) } }
     }
 
-    func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float) {
-        metered = exposure
+    func cameraService(_ service: CameraService, didMeter reading: Reading, error: Float) {
+        metered = reading
         meterError = error
         if isAdjusting { showControls() }
     }
@@ -600,8 +600,8 @@ extension CameraViewController: CameraServiceDelegate {
         isCapturing = false
         let edit = PhotoEdit(lookName: settings.look.name, strength: settings.lookStrength, aspect: settings.aspect,
                              date: Date())
-        let exposure = Exposure(seconds: controls.manual.shutter ?? metered.seconds,
-                                iso: controls.manual.iso ?? metered.iso)
+        let exposure = Exposure(seconds: controls.manual.shutter ?? metered.exposure.seconds,
+                                iso: controls.manual.iso ?? metered.exposure.iso)
         let (controls, meterError, focus, tilt) = (self.controls, self.meterError, lastFocus, self.tilt)
         darkroom.add(photo, edit: edit) { [weak self] kept, error in
             self?.updateThumbnail()

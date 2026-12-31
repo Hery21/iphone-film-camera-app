@@ -28,7 +28,7 @@ final class SimulatedCamera: CameraService {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             self.delegate?.cameraService(self, didOutput: self.frame)
-            self.delegate?.cameraService(self, didMeter: Exposure(seconds: 1.0 / 125, iso: 100), error: 0)
+            self.delegate?.cameraService(self, didMeter: Reading(exposure: Exposure(seconds: 1.0 / 125, iso: 100)), error: 0)
             self.delegate?.cameraService(self, didFeelGravityX: 0.05, y: -1)
         }
     }

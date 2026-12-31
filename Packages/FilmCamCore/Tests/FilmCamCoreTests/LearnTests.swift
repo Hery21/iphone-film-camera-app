@@ -199,7 +199,7 @@ final class LearnTests: XCTestCase {
         var controls = CameraControls()
         controls.select(.focus)
         controls.setUp(CameraSetup(mode: .shutter, shutter: 1.0 / 500, bias: -0.7),
-                       metered: Exposure(seconds: 1.0 / 60, iso: 200))
+                       metered: Reading(exposure: Exposure(seconds: 1.0 / 60, iso: 200)))
         XCTAssertEqual(controls.mode, .shutter)
         XCTAssertEqual(controls.manual, ManualControls(shutter: 1.0 / 500))
         XCTAssertEqual(controls.bias, -0.7)
@@ -208,13 +208,13 @@ final class LearnTests: XCTestCase {
 
     func testManualSetupStartsAtTheMeteredExposure() {
         var controls = CameraControls()
-        controls.setUp(CameraSetup(mode: .manual), metered: Exposure(seconds: 1.0 / 60, iso: 200))
+        controls.setUp(CameraSetup(mode: .manual), metered: Reading(exposure: Exposure(seconds: 1.0 / 60, iso: 200)))
         XCTAssertEqual(controls.manual, ManualControls(shutter: 1.0 / 60, iso: 200))
     }
 
     func testWhiteBalanceSetupHandsItToTheWheel() {
         var controls = CameraControls()
-        controls.setUp(CameraSetup(kelvin: 3000), metered: Exposure(seconds: 1.0 / 60, iso: 200))
+        controls.setUp(CameraSetup(kelvin: 3000), metered: Reading(exposure: Exposure(seconds: 1.0 / 60, iso: 200)))
         XCTAssertEqual(controls.manual.kelvin, 3000)
         XCTAssertEqual(controls.selected, .whiteBalance)
     }

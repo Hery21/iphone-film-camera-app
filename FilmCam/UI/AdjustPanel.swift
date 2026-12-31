@@ -64,11 +64,11 @@ final class AdjustPanel: UIView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(_ controls: CameraControls, metered: Exposure, error: Float, limits: ExposureLimits?) {
+    func show(_ controls: CameraControls, metered: Reading, error: Float, limits: ExposureLimits?) {
         let manual = controls.manual
         let texts = [
-            ExposureMath.shutterLabel(manual.shutter ?? metered.seconds),
-            "\(Int((manual.iso ?? metered.iso).rounded()))",
+            ExposureMath.shutterLabel(manual.shutter ?? metered.exposure.seconds),
+            "\(Int((manual.iso ?? metered.exposure.iso).rounded()))",
             controls.mode == .manual ? ExposureControl.meter(error) : ExposureControl.biasLabel(controls.bias),
             manual.kelvin.map { "\(Int($0 / 50) * 50)K" } ?? "Auto",
             manual.focus.map { String(format: "%.2f", $0) } ?? "Auto"
