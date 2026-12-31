@@ -36,6 +36,8 @@ Add a line in the same commit as the feature it covers.
 - ☐ After a shot nothing covers the viewfinder. The thumbnail opens the photo, shown without a paper border.
 - ☐ AUTO, S, ISO, M are easy to hit. ☰ moves them to the top, shows values and ruler below the picture, and Timer,
   Shape and Grid beside the shutter. The picture keeps its size and the shutter stays free.
+- ☐ AUTO makes shutter, ISO, LIGHT, WHITE and FOCUS automatic and lets a held focus go.
+- ☐ The picture follows the ruler without stutter in S, ISO and M. (Below 1/30 it gets fewer frames: each takes that long.)
 
 ## Learn
 - ☐ Each lesson and guide page shows its own example; the ✗ and ✓ steps stay long enough to read.
