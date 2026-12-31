@@ -55,8 +55,13 @@ public struct CameraControls: Equatable {
 
     public init() {}
 
-    /// What the mode fixes starts at the current exposure, so the picture does not jump.
+    /// AUTO makes everything automatic, white balance, focus and brightness too.
     public mutating func select(_ new: Mode, metered: Exposure) {
+        if new == .auto { self = CameraControls() } else { fixExposure(new, metered: metered) }
+    }
+
+    /// What the mode fixes starts at the current exposure, so the picture does not jump.
+    private mutating func fixExposure(_ new: Mode, metered: Exposure) {
         if new != mode {
             mode = new
             manual.shutter = mode == .shutter || mode == .manual ? metered.seconds : nil
@@ -81,7 +86,7 @@ public struct CameraControls: Equatable {
     /// Makes the selected setting automatic again.
     public mutating func reset(metered: Exposure) {
         switch selected {
-        case .shutter, .iso: select(Mode.auto, metered: metered)
+        case .shutter, .iso: fixExposure(.auto, metered: metered)
         case .brightness: bias = 0
         case .whiteBalance:
             manual.kelvin = nil

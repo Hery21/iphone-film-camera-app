@@ -36,6 +36,26 @@ final class CameraControlsTests: XCTestCase {
         XCTAssertEqual(controls, CameraControls())
     }
 
+    func testAutoMakesEverythingAutomatic() {
+        for mode in CameraControls.Mode.allCases {
+            var controls = self.controls(mode)
+            controls.bias = 1
+            controls.select(.whiteBalance)
+            controls.select(.focus)
+            controls.select(.auto, metered: metered)
+            XCTAssertEqual(controls, CameraControls(), "from \(mode)")
+        }
+    }
+
+    func testAutomaticExposureLeavesWhiteBalanceAndFocusAlone() {
+        var controls = self.controls(.shutter)
+        controls.select(.whiteBalance)
+        controls.select(.shutter)
+        controls.reset(metered: metered)
+        XCTAssertEqual(controls.mode, .auto)
+        XCTAssertEqual(controls.manual, ManualControls(kelvin: 5500))
+    }
+
     func testChoosingTheCurrentModeAgainKeepsItsValue() {
         var controls = self.controls(.shutter)
         controls.adjust(by: 0.1, metered: metered, limits: limits)
