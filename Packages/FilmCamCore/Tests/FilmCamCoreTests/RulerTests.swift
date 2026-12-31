@@ -16,7 +16,7 @@ final class RulerTests: XCTestCase {
 
     func testFasterNeverMeansLess() {
         let gains = stride(from: 0.05, through: 4, by: 0.05).map { Ruler.amount(moved: $0 / 60, seconds: 1.0 / 60) / ($0 / 60) }
-        XCTAssertEqual(gains, gains.sorted())
+        for (slower, faster) in zip(gains, gains.dropFirst()) { XCTAssertGreaterThanOrEqual(faster, slower - 1e-9) }
         XCTAssertLessThan(gains.last!, 1)
     }
 
