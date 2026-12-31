@@ -38,7 +38,8 @@ Rules:
 | Core file | Decides |
 |---|---|
 | `Framing` | Crops for each aspect ratio, letterboxing, tap position to sensor position |
-| `ExposureMath`, `ExposureControl` | Slider scales and labels; brightness drag; shutter and ISO priority |
+| `ExposureMath`, `ExposureControl` | Slider scales and labels; brightness drag |
+| `ExposureFollower`, `Latest` | Shutter and ISO priority; newest value between queues, without a jam |
 | `FilmLookParams`, `ColorMatrix` | The looks, their strength, and their colour work as one matrix |
 | `CameraControls` | What the mode switch, the ruler and taps on the display do |
 | `Lessons`, `LearnProgress`, `Situation` | The course: texts, tasks and their checks, progress; the field guide |
