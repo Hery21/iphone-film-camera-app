@@ -39,9 +39,14 @@ class CameraService: NSObject {
     private let videoOutput = AVCaptureVideoDataOutput()
     private let motion = CMMotionManager()
 
+    // On their way from the main queue to `sessionQueue`.
+    private let newControls = Latest<ManualControls>()
+    private let newBias = Latest<Float>()
+
     // Used on `sessionQueue` only.
     private var device: AVCaptureDevice?
     private var controls = ManualControls()
+    private var follower = ExposureFollower(metered: Exposure(seconds: 1.0 / 60, iso: 100))
     private var orientation = CaptureOrientation.portrait
     /// Counts focus requests, so that a delayed lock knows it is out of date.
     private var focusRequest = 0
@@ -80,6 +85,8 @@ class CameraService: NSObject {
         try connect(camera)
         device = camera
         controls = ManualControls()
+        _ = newControls.take()
+        _ = newBias.take()
         withDevice {
             $0.videoZoomFactor = 1
             $0.setExposureTargetBias(0, completionHandler: nil)
@@ -188,7 +195,9 @@ class CameraService: NSObject {
     @objc private func sceneChanged() { unlock() }
 
     func setBias(_ bias: Float) {
+        guard newBias.put(bias) else { return }
         sessionQueue.async {
+            guard let bias = self.newBias.take() else { return }
             self.withDevice {
                 $0.setExposureTargetBias(min(max(bias, $0.minExposureTargetBias), $0.maxExposureTargetBias),
                                          completionHandler: nil)
@@ -204,15 +213,21 @@ class CameraService: NSObject {
 
     // MARK: Manual controls
 
-    func apply(_ new: ManualControls) {
+    /// The ruler sends more of these than the camera can follow: only the newest counts.
+    func apply(_ controls: ManualControls) {
+        guard newControls.put(controls) else { return }
         sessionQueue.async {
+            guard let new = self.newControls.take() else { return }
             let old = self.controls
             self.controls = new
             self.withDevice { d in
                 if new.shutter != old.shutter || new.iso != old.iso {
                     if new.fixesExposure {
-                        self.setExposure(ExposureControl.resolve(shutter: new.shutter, iso: new.iso,
-                                                                 metered: Exposure(d)), on: d)
+                        // Another mode starts at the exposure there is.
+                        if (new.shutter == nil, new.iso == nil) != (old.shutter == nil, old.iso == nil) {
+                            self.follower = ExposureFollower(metered: Exposure(d))
+                        }
+                        self.setFollowedExposure(on: d)
                     } else if d.isExposureModeSupported(.continuousAutoExposure) {
                         d.exposureMode = .continuousAutoExposure
                     }
@@ -253,36 +268,25 @@ class CameraService: NSObject {
         d.isSubjectAreaChangeMonitoringEnabled = false
     }
 
-    private func setExposure(_ exposure: Exposure, on d: AVCaptureDevice) {
-        let limits = ExposureLimits(d.activeFormat)
-        let seconds = ExposureMath.clamp(exposure.seconds, limits.shutter.lowerBound, limits.shutter.upperBound)
-        let iso = ExposureMath.clamp(exposure.iso, limits.iso.lowerBound, limits.iso.upperBound)
-        d.setExposureModeCustom(duration: CMTimeMakeWithSeconds(seconds, preferredTimescale: 1_000_000_000),
-                                iso: min(max(Float(iso), d.activeFormat.minISO), d.activeFormat.maxISO),
+    private func setFollowedExposure(on d: AVCaptureDevice) {
+        let exposure = follower.exposure(shutter: controls.shutter, iso: controls.iso, limits: ExposureLimits(d.activeFormat))
+        d.setExposureModeCustom(duration: CMTimeMakeWithSeconds(exposure.seconds, preferredTimescale: 1_000_000_000),
+                                iso: min(max(Float(exposure.iso), d.activeFormat.minISO), d.activeFormat.maxISO),
                                 completionHandler: nil)
     }
 
-    /// Reports the exposure and, when only one of shutter and ISO is fixed, lets the other follow the light.
-    private func meter() {
+    private func reportExposure() {
         guard let d = device else { return }
-        var exposure = Exposure(d)
-        let offset = d.exposureTargetOffset
-        DispatchQueue.main.async { [exposure] in
-            self.delegate?.cameraService(self, didMeter: exposure, error: offset)
-        }
+        let exposure = Exposure(d), offset = d.exposureTargetOffset
+        DispatchQueue.main.async { self.delegate?.cameraService(self, didMeter: exposure, error: offset) }
+    }
 
-        guard d.exposureMode == .custom, (controls.shutter == nil) != (controls.iso == nil) else { return }
-        let limits = ExposureLimits(d.activeFormat)
-        if let shutter = controls.shutter {
-            exposure.seconds = shutter
-            exposure.iso = ExposureControl.adjusted(exposure.iso, offset: Double(offset),
-                                                    min: limits.iso.lowerBound, max: limits.iso.upperBound)
-        } else if let iso = controls.iso {
-            exposure.iso = iso
-            exposure.seconds = ExposureControl.adjusted(exposure.seconds, offset: Double(offset),
-                                                        min: limits.shutter.lowerBound, max: limits.shutter.upperBound)
-        }
-        withDevice { self.setExposure(exposure, on: $0) }
+    /// When only one of shutter and ISO is fixed, the other follows the light.
+    private func followLight() {
+        guard let d = device, d.exposureMode == .custom, (controls.shutter == nil) != (controls.iso == nil),
+              follower.follow(offset: Double(d.exposureTargetOffset), shutter: controls.shutter, iso: controls.iso,
+                              limits: ExposureLimits(d.activeFormat)) else { return }
+        withDevice(setFollowedExposure)
     }
 
     // MARK: Helpers
@@ -313,7 +317,8 @@ extension CameraService: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let frame = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         delegate?.cameraService(self, didOutput: frame)
         frameCount += 1
-        if frameCount % 5 == 0 { sessionQueue.async(execute: meter) }
+        if frameCount % 2 == 0 { sessionQueue.async(execute: followLight) }
+        if frameCount % 5 == 0 { sessionQueue.async(execute: reportExposure) }
     }
 }
 

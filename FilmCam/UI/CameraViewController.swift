@@ -38,6 +38,7 @@ final class CameraViewController: UIViewController {
     }
     private var metered = Exposure(seconds: 1.0 / 60, iso: 100)
     private var meterError: Float = 0
+    private let newFrame = Latest<CVPixelBuffer>()
     private var biasAtPanStart: Float = 0
     /// Where the user last tapped in the picture, for the lessons.
     private var lastFocus: CGPoint?
@@ -113,7 +114,11 @@ final class CameraViewController: UIViewController {
             self.drawer.isHidden = true
             self.change { $0.select(mode, metered: self.metered) }
             // Choosing S, ISO or M is choosing to set something.
-            if mode != .auto { self.isAdjusting = true }
+            if mode != .auto { return self.isAdjusting = true }
+            // Focus and exposure held by a long press are let go too.
+            self.camera.unlock()
+            self.isLocked = false
+            self.reticle.isHidden = true
         }
         modeSwitch.onAdjust = { [weak self] in
             guard let self = self else { return }
@@ -568,13 +573,15 @@ final class CameraViewController: UIViewController {
 extension CameraViewController: CameraServiceDelegate {
 
     func cameraService(_ service: CameraService, didOutput frame: CVPixelBuffer) {
-        DispatchQueue.main.async { self.preview.show(frame) }
+        // Old frames must not queue up behind a busy main queue: the camera soon has none left to fill.
+        guard newFrame.put(frame) else { return }
+        DispatchQueue.main.async { if let frame = self.newFrame.take() { self.preview.show(frame) } }
     }
 
     func cameraService(_ service: CameraService, didMeter exposure: Exposure, error: Float) {
         metered = exposure
         meterError = error
-        showControls()
+        if isAdjusting { showControls() }
     }
 
     func cameraService(_ service: CameraService, didFeelGravityX x: Double, y: Double) {

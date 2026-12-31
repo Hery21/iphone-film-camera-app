@@ -74,7 +74,11 @@ final class AdjustPanel: UIView {
             manual.focus.map { String(format: "%.2f", $0) } ?? "Auto"
         ]
         for (index, button) in values.enumerated() {
-            let color = AdjustPanel.settings[index] == controls.selected ? Theme.accent : Theme.ink
+            // Called with every movement of the ruler: setting a title is slow, so only a new one.
+            let isSelected = AdjustPanel.settings[index] == controls.selected
+            guard button.accessibilityValue != texts[index] || button.isSelected != isSelected else { continue }
+            button.isSelected = isSelected
+            let color = isSelected ? Theme.accent : Theme.ink
             let text = NSMutableAttributedString(string: AdjustPanel.titles[index] + "\n", attributes: [
                 .font: Paper.text(9, bold: true), .foregroundColor: color.withAlphaComponent(0.7)
             ])
