@@ -69,6 +69,8 @@ final class ManualPageViewController: UIViewController {
         button.addTarget(self, action: #selector(tried), for: .touchUpInside)
 
         let scroll = UIScrollView()
+        // Gives way past its edge even when the page fits on the screen.
+        scroll.alwaysBounceVertical = true
         for child in [scroll, button] {
             child.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(child)

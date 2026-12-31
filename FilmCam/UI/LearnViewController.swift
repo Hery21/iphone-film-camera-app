@@ -80,6 +80,7 @@ final class LearnViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.alwaysBounceVertical = true
         part.selectedSegmentIndex = 0
         part.tintColor = .white
         if #available(iOS 13.0, *) {
