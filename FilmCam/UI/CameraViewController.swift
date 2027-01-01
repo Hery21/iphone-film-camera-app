@@ -73,6 +73,7 @@ final class CameraViewController: UIViewController {
     private lazy var timerKey = Theme.key("Timer", dark: false, size: 14, target: self, action: #selector(timerTapped))
     private lazy var shapeKey = Theme.key("Shape", dark: false, size: 14, target: self, action: #selector(shapeTapped))
     private lazy var gridKey = Theme.key("Grid", dark: false, size: 14, target: self, action: #selector(gridTapped))
+    private lazy var viewKey = Theme.key("", dark: false, size: 14, target: self, action: #selector(viewTapped))
     /// The task of the current lesson, above the viewfinder. A tap opens the lesson.
     private lazy var taskButton = Theme.key("", dark: false, size: 14, target: self, action: #selector(taskTapped))
     private lazy var stopLessonButton = Theme.key("End", dark: true, size: 13, target: self,
@@ -273,6 +274,12 @@ final class CameraViewController: UIViewController {
         showSettings()
     }
 
+    @objc private func viewTapped() {
+        settings.toggleFullView()
+        reticle.isHidden = true
+        showSettings()
+    }
+
     @objc private func gridTapped() {
         settings.showsGrid.toggle()
         showSettings()
@@ -455,15 +462,34 @@ final class CameraViewController: UIViewController {
         flashButton.accessibilityLabel = "Flash"
         flashButton.accessibilityValue = settings.flash.rawValue
         timerKey.setTitle(settings.timer == .off ? "Timer" : "Timer \(settings.timer.rawValue)s", for: .normal)
-        timerKey.setTitleColor(settings.timer == .off ? Theme.ink : Theme.accent, for: .normal)
         shapeKey.setTitle("Shape \(settings.aspect.rawValue)", for: .normal)
-        gridKey.setTitleColor(settings.showsGrid ? Theme.accent : Theme.ink, for: .normal)
+        viewKey.setTitle(settings.isFullView ? "Camera view" : "Full view", for: .normal)
         filmBar.show(settings.look.name)
         preview.look = settings.look.scaled(by: settings.lookStrength)
         preview.aspect = settings.aspect
         preview.showsGrid = settings.showsGrid
+        showMaterial()
         fitFinder()
         showControls()
+    }
+
+    /// The camera's body, or in full view glass controls on the picture.
+    private func showMaterial() {
+        let isGlass = settings.isFullView
+        sheet.backgroundColor = isGlass ? .black : Theme.leather
+        body.isHidden = isGlass
+        lens.alpha = isGlass ? 0 : 1
+        finder.layer.borderWidth = isGlass ? 0 : 1
+        finder.layer.cornerRadius = isGlass ? 0 : 12
+        for view in [flipButton, flashButton, shutterButton] { view.alpha = isGlass ? 0.85 : 1 }
+        Theme.style(timerKey, dark: false, glass: isGlass, isOn: settings.timer != .off)
+        Theme.style(gridKey, dark: false, glass: isGlass, isOn: settings.showsGrid)
+        for key in [shapeKey, viewKey, taskButton] { Theme.style(key, dark: false, glass: isGlass) }
+        for key in [learnButton, stopLessonButton] { Theme.style(key, dark: true, glass: isGlass) }
+        filmBar.isGlass = isGlass
+        modeSwitch.isGlass = isGlass
+        panel.isGlass = isGlass
+        drawer.isGlass = isGlass
     }
 
     private func showControls() {
@@ -472,7 +498,13 @@ final class CameraViewController: UIViewController {
     }
 
     /// A lesson's task takes a strip above the viewfinder. The manual controls take none of it.
+    /// In full view the picture is under everything.
     private func fitFinder() {
+        if settings.isFullView {
+            finder.frame = sheet.bounds
+            preview.frame = finder.bounds
+            return
+        }
         let top: CGFloat = learning.task == nil ? 60 : 110
         // The camera's frames are 3:4; the viewfinder takes the shape of what is kept of them.
         let shape = settings.aspect.crop(CGSize(width: 3, height: 4)).size
@@ -486,7 +518,7 @@ final class CameraViewController: UIViewController {
     /// and grid the places beside the shutter.
     private func showPanels() {
         panel.isHidden = !isAdjusting
-        for key in [timerKey, shapeKey, gridKey] { key.isHidden = !isAdjusting }
+        for key in [timerKey, shapeKey, gridKey, viewKey] { key.isHidden = !isAdjusting }
         for view in [filmBar, flipButton, lens, flashButton, thumbnail, learnButton] { view.isHidden = isAdjusting }
         modeSwitch.frame.origin.y = isAdjusting ? 10 : 604
         fitFinder()
@@ -529,7 +561,8 @@ final class CameraViewController: UIViewController {
         sheet.add(panel, x: 22, y: 562, width: AdjustPanel.size.width, height: AdjustPanel.size.height)
         sheet.add(timerKey, x: 22, y: 654, width: 110, height: 36)
         sheet.add(gridKey, x: 22, y: 696, width: 110, height: 36)
-        sheet.add(shapeKey, x: 282, y: 674, width: 110, height: 36)
+        sheet.add(shapeKey, x: 282, y: 654, width: 110, height: 36)
+        sheet.add(viewKey, x: 282, y: 696, width: 110, height: 36)
 
         thumbnail.imageView?.contentMode = .scaleAspectFill
         thumbnail.contentHorizontalAlignment = .fill
@@ -561,6 +594,8 @@ final class CameraViewController: UIViewController {
         sheet.add(taskButton, x: 22, y: 58, width: 370, height: 46)
         stopLessonButton.accessibilityLabel = "End lesson"
         sheet.add(stopLessonButton, x: 330, y: 64, width: 56, height: 34)
+
+        sheet.sendSubviewToBack(finder)
 
         // Over everything between the camera's top and the shutter.
         drawer.isHidden = true

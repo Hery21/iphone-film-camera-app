@@ -9,12 +9,23 @@ final class FilmDrawer: UIView {
     var onSelect: (_ name: String) -> Void = { _ in }
     var onStrength: (Double) -> Void = { _ in }
     var onToggleFavorite: (_ name: String) -> Void = { _ in }
+    var isGlass = false {
+        didSet {
+            backgroundColor = isGlass ? Theme.glass : Theme.wood
+            bar.backgroundColor = isGlass ? .clear : Theme.cream
+            strengthLabel.textColor = isGlass ? .white : Theme.ink
+            strength.minimumTrackTintColor = strengthLabel.textColor
+            strength.maximumTrackTintColor = strengthLabel.textColor.withAlphaComponent(0.25)
+        }
+    }
 
     private var selected = FilmLookParams.original.name
     private var looks: [FilmLookParams] = []
     private var favorites: Set<String> = []
     private var samples: [String: UIImage] = [:]
     private let list: UICollectionView
+    private let bar = UIView()
+    private let strengthLabel = UILabel()
     private lazy var strength = Theme.slider(target: self, action: #selector(strengthChanged))
 
     init() {
@@ -33,14 +44,12 @@ final class FilmDrawer: UIView {
         list.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(held)))
         add(list, x: 0, y: 0, width: FilmDrawer.size.width, height: FilmDrawer.size.height - 52)
 
-        let bar = UIView()
         bar.backgroundColor = Theme.cream
         add(bar, x: 0, y: FilmDrawer.size.height - 52, width: FilmDrawer.size.width, height: 52)
-        let label = UILabel()
-        label.text = "Strength"
-        label.font = Paper.text(13, bold: true)
-        label.textColor = Theme.ink
-        bar.add(label, x: 22, y: 8, width: 70, height: 36)
+        strengthLabel.text = "Strength"
+        strengthLabel.font = Paper.text(13, bold: true)
+        strengthLabel.textColor = Theme.ink
+        bar.add(strengthLabel, x: 22, y: 8, width: 70, height: 36)
         bar.add(strength, x: 100, y: 10, width: 292, height: 32)
     }
 

@@ -8,6 +8,12 @@ final class FilmBar: UIView {
 
     var onStep: (Int) -> Void = { _ in }
     var onOpen: () -> Void = {}
+    var isGlass = false {
+        didSet {
+            backgroundColor = isGlass ? Theme.glass : Theme.ink
+            cartridge.alpha = isGlass ? 0.8 : 1
+        }
+    }
 
     private let art = FilmArtView()
     private let name = UILabel()
@@ -76,7 +82,15 @@ final class ModeSwitch: UIView {
 
     var onSelect: (CameraControls.Mode) -> Void = { _ in }
     var onAdjust: () -> Void = {}
+    var isGlass = false {
+        didSet {
+            track.backgroundColor = isGlass ? Theme.glass : ModeSwitch.grey
+            Theme.style(adjust, dark: false, glass: isGlass)
+        }
+    }
 
+    private static let grey = UIColor(white: 0.3, alpha: 1)
+    private let track = UIView()
     private static let names = ["AUTO mode", "Shutter mode", "ISO mode", "Manual mode"]
 
     private lazy var modes = ["AUTO", "S", "ISO", "M"].map {
@@ -86,8 +100,7 @@ final class ModeSwitch: UIView {
 
     init() {
         super.init(frame: CGRect(origin: .zero, size: ModeSwitch.size))
-        let track = UIView()
-        track.backgroundColor = UIColor(white: 0.3, alpha: 1)
+        track.backgroundColor = ModeSwitch.grey
         track.layer.cornerRadius = 16
         add(track, x: 92, y: 0, width: 222, height: 42)
         let frames = [(0, 84), (92, 74), (166, 74), (240, 74)]
@@ -105,9 +118,11 @@ final class ModeSwitch: UIView {
     func show(_ mode: CameraControls.Mode, isAdjusting: Bool) {
         for (index, button) in modes.enumerated() {
             let isSelected = index == mode.rawValue
-            button.backgroundColor = isSelected ? Theme.ink : (index == 0 ? UIColor(white: 0.3, alpha: 1) : .clear)
+            // AUTO stands apart from the others' track.
+            let resting = index > 0 ? UIColor.clear : isGlass ? Theme.glass : ModeSwitch.grey
+            button.backgroundColor = !isSelected ? resting : isGlass ? UIColor(white: 1, alpha: 0.85) : Theme.ink
             button.isSelected = isSelected
-            button.setTitleColor(isSelected ? .white : UIColor(white: 0.85, alpha: 1), for: .selected)
+            button.setTitleColor(isGlass ? Theme.ink : .white, for: .selected)
         }
         adjust.setTitle(isAdjusting ? "✓" : "☰", for: .normal)
         adjust.accessibilityLabel = isAdjusting ? "Done" : "Adjust"

@@ -3,6 +3,7 @@ import UIKit
 /// The instant camera: black leatherette above, cream plastic below, red buttons.
 enum Theme {
     static let cream = UIColor(red: 0.937, green: 0.910, blue: 0.851, alpha: 1)
+    static let plastic = UIColor(red: 0.98, green: 0.96, blue: 0.91, alpha: 1)
     static let ink = UIColor(red: 0.11, green: 0.10, blue: 0.09, alpha: 1)
     static let accent = UIColor(red: 0.85, green: 0.17, blue: 0.13, alpha: 1)
     /// FilmCam's three stripes.
@@ -31,12 +32,25 @@ enum Theme {
     /// A raised plastic key: black with white lettering, or light with dark lettering.
     static func key(_ title: String, dark: Bool, size: CGFloat = 16, target: Any, action: Selector) -> UIButton {
         let button = self.button(title, size: size, color: dark ? .white : ink, target: target, action: action)
-        button.backgroundColor = dark ? ink : UIColor(red: 0.98, green: 0.96, blue: 0.91, alpha: 1)
         button.layer.cornerRadius = 14
-        button.layer.shadowOpacity = 0.3
         button.layer.shadowRadius = 2
         button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        style(button, dark: dark, glass: false)
         return button
+    }
+
+    /// What controls are made of in full view: the picture shows through. Plain, as a blur of every frame is too much
+    /// for the 5s.
+    static let glass = UIColor(white: 0, alpha: 0.45)
+    /// On glass, for what is switched on or chosen.
+    static let glow = stripes[1]
+
+    /// Makes a key of plastic, or of glass for full view.
+    static func style(_ key: UIButton, dark: Bool, glass isGlass: Bool, isOn: Bool = false) {
+        key.backgroundColor = isGlass ? glass : dark ? ink : plastic
+        key.layer.shadowOpacity = isGlass ? 0 : 0.3
+        let color = isGlass ? (isOn ? glow : .white) : (isOn ? accent : dark ? .white : ink)
+        key.setTitleColor(color, for: .normal)
     }
 
     /// White on the picture, readable on any background.

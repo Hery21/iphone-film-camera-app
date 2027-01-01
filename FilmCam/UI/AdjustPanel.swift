@@ -10,6 +10,19 @@ final class AdjustPanel: UIView {
     /// How far the value should move, as a fraction of its range, see `Ruler`.
     var onDrag: (Double) -> Void = { _ in }
     var onAutomatic: () -> Void = {}
+    var isGlass = false {
+        didSet {
+            guard isGlass != oldValue else { return }
+            for button in values {
+                Theme.style(button, dark: false, glass: isGlass)
+                // Has it written again, in the other colour.
+                button.accessibilityValue = nil
+            }
+            Theme.style(automatic, dark: true, glass: isGlass)
+            scale.backgroundColor = isGlass ? Theme.glass : AdjustPanel.grey
+            marks.strokeColor = (isGlass ? UIColor.white : Theme.ink).withAlphaComponent(0.55).cgColor
+        }
+    }
 
     private static let settings: [CameraControls.Setting] = [.shutter, .iso, .brightness, .whiteBalance, .focus]
     private static let titles = ["SHUTTER", "ISO", "LIGHT", "WHITE", "FOCUS"]
@@ -19,6 +32,9 @@ final class AdjustPanel: UIView {
     private lazy var values = AdjustPanel.settings.map { _ in
         Theme.key("", dark: false, target: self, action: #selector(valueTapped))
     }
+    private lazy var automatic = Theme.key("Auto", dark: true, size: 14, target: self, action: #selector(automaticTapped))
+    private static let grey = UIColor(white: 0.78, alpha: 1)
+    private let marks = CAShapeLayer()
     private let scale = UIControl()
     private let needle = UIView()
     private var lastDrag: TimeInterval?
@@ -33,7 +49,6 @@ final class AdjustPanel: UIView {
             add(button, x: CGFloat(index) * 75, y: 0, width: 70, height: 38)
         }
 
-        let automatic = Theme.key("Auto", dark: true, size: 14, target: self, action: #selector(automaticTapped))
         automatic.accessibilityLabel = "AUTO"
         add(automatic, x: 0, y: 42, width: 62, height: 38)
 
@@ -43,11 +58,10 @@ final class AdjustPanel: UIView {
             ticks.move(to: CGPoint(x: x, y: index % 4 == 0 ? 7 : 13))
             ticks.addLine(to: CGPoint(x: x, y: 31))
         }
-        let marks = CAShapeLayer()
         marks.path = ticks.cgPath
         marks.strokeColor = Theme.ink.withAlphaComponent(0.55).cgColor
         marks.lineWidth = 1.5
-        scale.backgroundColor = UIColor(white: 0.78, alpha: 1)
+        scale.backgroundColor = AdjustPanel.grey
         scale.layer.cornerRadius = 10
         scale.layer.addSublayer(marks)
         needle.backgroundColor = .white
@@ -80,7 +94,7 @@ final class AdjustPanel: UIView {
             let isSelected = AdjustPanel.settings[index] == controls.selected
             guard button.accessibilityValue != texts[index] || button.isSelected != isSelected else { continue }
             button.isSelected = isSelected
-            let color = isSelected ? Theme.accent : Theme.ink
+            let color = isGlass ? (isSelected ? Theme.glow : .white) : (isSelected ? Theme.accent : Theme.ink)
             let text = NSMutableAttributedString(string: AdjustPanel.titles[index] + "\n", attributes: [
                 .font: Paper.text(9, bold: true), .foregroundColor: color.withAlphaComponent(0.7)
             ])

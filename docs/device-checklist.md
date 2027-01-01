@@ -42,6 +42,8 @@ Add a line in the same commit as the feature it covers.
   SHUTTER switches to S and ISO to ISO; the other one as well makes it M.
 - ☐ The viewfinder is fluent on the 5s. The device's log (`idevicesyslog`, "Preview") says frames per second, time for
   each, and detail: 0 all, 1 fewer pixels, 2 without grain, dust and glow.
+- ☐ ☰, "Full view": the picture fills the screen (16:9) under see-through controls that are still easy to read, in
+  bright and dark scenes. "Camera view" goes back. The choice is remembered.
 
 ## Learn
 - ☐ Each lesson and guide page shows its own example; the ✗ and ✓ steps stay long enough to read.

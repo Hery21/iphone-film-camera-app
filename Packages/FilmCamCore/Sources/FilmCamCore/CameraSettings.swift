@@ -26,6 +26,11 @@ public struct CameraSettings: Codable, Equatable {
     public var lookName = FilmLookParams.original.name
     public var lookStrength = 1.0
     public var favorites: Set<String> = []
+    /// Optional, so that settings saved before it existed can still be read.
+    private var fullView: Bool?
+
+    /// The picture on the whole screen, with the controls on top, instead of in the camera's body.
+    public var isFullView: Bool { return fullView ?? false }
 
     public init() {}
 
@@ -42,6 +47,12 @@ public struct CameraSettings: Codable, Equatable {
     public var orderedLooks: [FilmLookParams] {
         let looks = FilmLookParams.presets.dropFirst()
         return [.original] + looks.filter { favorites.contains($0.name) } + looks.filter { !favorites.contains($0.name) }
+    }
+
+    /// Full view takes the shape of the screen, so that what is seen is what is saved.
+    public mutating func toggleFullView() {
+        fullView = !isFullView
+        if isFullView { aspect = .sixteenNine } else if aspect == .sixteenNine { aspect = .fourThree }
     }
 
     public mutating func toggleFavorite(_ name: String) {
